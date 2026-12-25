@@ -4,7 +4,7 @@
 import { decide, type Answer, type Question } from './sarvam.ts'
 import { SAME, type Listener, type Understood } from './types.ts'
 
-const NOT_FOR_ME = 'Carry on as before, because the announcement speaks to people in another place, or gives no instruction to anyone'
+const NOT_FOR_ME = 'Carry on as before, because the announcement speaks only to people in another place, or gives no instruction to anyone'
 
 // People leave by the way they know. Studies of real and practice evacuations keep finding this.
 const HABIT = 'Visitors do not know this place well. If they are told to leave but not which way, many go back the way they came in.'
@@ -39,7 +39,7 @@ export function questionsFor(listeners: Listener[]): Record<string, Question> {
     criteria[SAME] = NOT_FOR_ME
     questions[l.id] = {
       type: 'choice',
-      instructions: `This person is ${l.where}, ${l.doing}.${others.length ? ` This person is not ${others.join(', and not ')}.` : ''} Does the announcement speak to this person, and what do they do next?`,
+      instructions: `This person is ${l.where}, ${l.doing}.${others.length ? ` This person is not ${others.join(', and not ')}.` : ''} An announcement can speak to one place and then to everyone else. What do the words for this person ask, and what do they do next?`,
       criteria,
     }
   }
