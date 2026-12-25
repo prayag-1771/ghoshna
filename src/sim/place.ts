@@ -63,6 +63,21 @@ export interface PandalSizes {
   perMinute: number;
 }
 
+/** The smallest and the largest that make sense, and that the simulation can handle. */
+export const LIMITS: Record<keyof PandalSizes, [number, number]> = {
+  lane: [2.5, 14],
+  gate: [1.2, 8],
+  passage: [2, 25],
+  hallWidth: [8, 40],
+  hallDepth: [6, 30],
+  exit: [0.9, 8],
+  inside: [20, 900],
+  waiting: [0, 1200],
+  perMinute: [0, 240],
+};
+export const SIZES = Object.keys(LIMITS) as (keyof PandalSizes)[];
+export const fits = (size: keyof PandalSizes, value: number) => value >= LIMITS[size][0] && value <= LIMITS[size][1];
+
 export const PANDAL: PandalSizes = {
   lane: 6,
   gate: 3,

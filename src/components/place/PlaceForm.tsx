@@ -10,22 +10,22 @@ import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
 import { language, LANGUAGES } from "@/lib/languages";
 import { density, savePlace, type SavedPlace, type Tongue } from "@/lib/places";
-import { PANDAL, type PandalSizes } from "@/sim/place";
+import { fits, LIMITS, PANDAL, SIZES, type PandalSizes } from "@/sim/place";
 import { PlacePlan } from "./PlacePlan";
 
 type Size = keyof PandalSizes;
 
 /** What somebody with a measuring tape and a notebook can find out in ten minutes. */
-const FIELDS: Record<Size, { label: string; min: number; max: number; step: number; unit: string; help?: string }> = {
-  lane: { label: "Width of the lane", min: 2.5, max: 14, step: 0.5, unit: "m" },
-  gate: { label: "Width of the way in", min: 1.2, max: 8, step: 0.2, unit: "m", help: "At its narrowest spot" },
-  passage: { label: "Length of the way in", min: 2, max: 25, step: 1, unit: "m", help: "From the gate to the hall" },
-  hallWidth: { label: "Width of the hall", min: 8, max: 40, step: 1, unit: "m" },
-  hallDepth: { label: "Depth of the hall", min: 6, max: 30, step: 1, unit: "m" },
-  exit: { label: "Width of the way out", min: 0.9, max: 8, step: 0.1, unit: "m", help: "At its narrowest spot" },
-  inside: { label: "Inside the hall", min: 20, max: 900, step: 20, unit: "people" },
-  waiting: { label: "Waiting in the lane", min: 0, max: 1200, step: 20, unit: "people" },
-  perMinute: { label: "New people every minute", min: 0, max: 240, step: 10, unit: "people" },
+const FIELDS: Record<Size, { label: string; step: number; unit: string; help?: string }> = {
+  lane: { label: "Width of the lane", step: 0.5, unit: "m" },
+  gate: { label: "Width of the way in", step: 0.2, unit: "m", help: "At its narrowest spot" },
+  passage: { label: "Length of the way in", step: 1, unit: "m", help: "From the gate to the hall" },
+  hallWidth: { label: "Width of the hall", step: 1, unit: "m" },
+  hallDepth: { label: "Depth of the hall", step: 1, unit: "m" },
+  exit: { label: "Width of the way out", step: 0.1, unit: "m", help: "At its narrowest spot" },
+  inside: { label: "Inside the hall", step: 20, unit: "people" },
+  waiting: { label: "Waiting in the lane", step: 20, unit: "people" },
+  perMinute: { label: "New people every minute", step: 10, unit: "people" },
 };
 
 const SHARES = [
@@ -45,17 +45,17 @@ export function PlaceForm({ from }: { from?: SavedPlace }) {
   const [active, setActive] = useState<Size | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const bad = (Object.keys(FIELDS) as Size[]).filter((k) => !(sizes[k] >= FIELDS[k].min && sizes[k] <= FIELDS[k].max));
+  const bad = SIZES.filter((k) => !fits(k, sizes[k]));
   // The drawing keeps the last sizes that made sense while somebody is typing.
-  const drawn = Object.fromEntries(
-    (Object.keys(FIELDS) as Size[]).map((k) => [k, bad.includes(k) ? (from?.sizes ?? PANDAL)[k] : sizes[k]]),
-  ) as unknown as PandalSizes;
+  const drawn = Object.fromEntries(SIZES.map((k) => [k, bad.includes(k) ? (from?.sizes ?? PANDAL)[k] : sizes[k]])) as unknown as PandalSizes;
   const crowded = density({ sizes: drawn });
 
   const field = (id: Size) => (
     <NumberField
       key={id}
       {...FIELDS[id]}
+      min={LIMITS[id][0]}
+      max={LIMITS[id][1]}
       value={sizes[id]}
       onChange={(value) => setSizes((s) => ({ ...s, [id]: value }))}
       onActive={(on) => setActive((now) => (on ? id : now === id ? null : now))}

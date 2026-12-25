@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { languageOf } from "../src/lib/languages.ts";
-import { EXAMPLES } from "../src/lib/places.ts";
+import { EXAMPLES, fromLink, linkTo } from "../src/lib/places.ts";
 import { instructionOf, type Sheet } from "../src/lib/ready.ts";
 import ready from "../src/lib/ready.json" with { type: "json" };
 import { meaning, speechFrom, speechOf, spokenIn, spokenInAll, verdict } from "../src/lib/words.ts";
@@ -70,4 +70,25 @@ test("the ready lines of the examples cover everything that can happen", () => {
         assert.ok(known.includes(line.id), line.id);
         if (line.id) assert.equal(spokenInAll(instructionOf(line.id), place.tongues, situation).length, place.tongues.length, meaning(instructionOf(line.id)));
       }
+});
+
+test("a place survives being sent as a link, and a broken link is not opened", () => {
+  const { sizes, tongues } = EXAMPLES[1];
+  const place = { id: "k3f9x2a", name: "শিবতলা সার্বজনীন & friends, gate #2", sizes, tongues };
+  const link = linkTo(place).split("#")[1];
+  assert.deepEqual(fromLink(`#${link}`), place);
+  const without = (key: string, value?: string) => {
+    const q = new URLSearchParams(link);
+    if (value === undefined) q.delete(key);
+    else q.set(key, value);
+    return fromLink(`#${q}`);
+  };
+  assert.equal(fromLink(""), null);
+  assert.equal(fromLink(`#${link.slice(0, 60)}`), null);
+  assert.equal(without("gate"), null);
+  assert.equal(without("inside", "1e9"), null);
+  assert.equal(without("lane", "wide"), null);
+  assert.equal(without("id", "kolkata"), null);
+  assert.equal(without("mr-IN", "7"), null);
+  assert.equal(without("mr-IN")?.tongues.length, 1);
 });

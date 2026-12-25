@@ -24,7 +24,7 @@ export function PlaceFrame({ id, children }: { id: string; children: (place: Sav
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
         <h1 className="text-3xl font-semibold">This place isn&apos;t saved here</h1>
-        <p className="mt-3 text-lg text-text-dim">Places stay in the browser they were added in. Open it there, or add it again.</p>
+        <p className="mt-3 text-lg text-text-dim">Places stay in the browser they were added in. Open it there and press “Send to another phone”, under Ready lines.</p>
         <ButtonLink href="/places" className="mt-6">See the places</ButtonLink>
       </div>
     );

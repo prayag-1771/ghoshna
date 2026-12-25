@@ -1,9 +1,10 @@
 "use client";
 
 import { DoorClosed, LoaderCircle, Printer, Square, Volume2, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ICONS, ORDER } from "@/components/check/Situations";
 import { Kept } from "@/components/place/Kept";
+import { SendPlace } from "@/components/place/SendPlace";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { ROOM, useSearch, type Progress } from "@/hooks/useSearch";
 import { useSound } from "@/hooks/useSound";
@@ -24,6 +25,13 @@ export function LinesPage({ place: saved }: { place: SavedPlace }) {
   const { progress, problem, search, stop } = useSearch(saved, place);
   const sound = useSound();
   const missing = [...ORDER.filter((id) => !lines[slot(id)]), ...(room ? [] : [ROOM])];
+  // A place that was sent here starts right away.
+  useEffect(() => {
+    if (location.hash !== "#now") return;
+    history.replaceState(null, "", location.pathname);
+    void search(missing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const again = (id: string) => (progress ? undefined : () => search([id]));
   const waiting = (id: string, of: string) => <Waiting progress={progress} mine={progress?.situation === id} of={of} />;
 
@@ -45,6 +53,7 @@ export function LinesPage({ place: saved }: { place: SavedPlace }) {
           ) : (
             <>
               {missing.length > 0 && <Button onClick={() => search(missing)}>{missing.length > ORDER.length ? "Work out the sheet" : "Work out what is missing"}</Button>}
+              <SendPlace place={saved} />
               {missing.length <= ORDER.length && (
                 <Button look="outline" onClick={() => window.print()}>
                   <Printer className="size-4.5" /> Print the sheet

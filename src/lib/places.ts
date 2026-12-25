@@ -2,7 +2,8 @@
 
 /** The places people have added. They stay in this browser and are sent nowhere. */
 import { useMemo, useSyncExternalStore } from "react";
-import { PANDAL, pandal, type PandalSizes } from "../sim/place.ts";
+import { fits, PANDAL, pandal, SIZES, type PandalSizes } from "../sim/place.ts";
+import { LANGUAGES } from "./languages.ts";
 
 export interface Tongue {
   code: string;
@@ -106,4 +107,24 @@ export const useGround = (saved: SavedPlace) => useMemo(() => pandal(saved.sizes
 export function density({ sizes: s }: Pick<SavedPlace, "sizes">) {
   const line = 34.5 * s.lane;
   return { hall: s.inside / (s.hallWidth * s.hallDepth), lane: s.waiting / line };
+}
+
+/** A place as a link, to open it on another phone. What comes after the # stays in the browser: no server gets to see it. */
+export function linkTo({ id, name, sizes, tongues, example }: SavedPlace) {
+  if (example) return `/places/${id}/lines`;
+  const all = [["id", id], ["name", name], ...SIZES.map((k) => [k, String(sizes[k])]), ...tongues.map((t) => [t.code, String(t.share)])];
+  return `/places/open#${new URLSearchParams(all)}`;
+}
+
+/** Null if a part is missing or makes no sense, because anybody can write a link. */
+export function fromLink(hash: string): SavedPlace | null {
+  const q = new URLSearchParams(hash.replace(/^#/, ""));
+  const [id, name] = [q.get("id") ?? "", (q.get("name") ?? "").trim()];
+  const sizes = Object.fromEntries(SIZES.map((k) => [k, Number(q.get(k) ?? NaN)])) as unknown as PandalSizes;
+  // In the order of the link, because the first language is spoken first.
+  const tongues = [...q].filter(([k]) => LANGUAGES.some((l) => l.code === k)).map(([code, share]) => ({ code, share: Number(share) }));
+  const good =
+    /^[a-z0-9]{3,12}$/.test(id) && !EXAMPLES.some((e) => e.id === id) && name && name.length <= 80 && SIZES.every((k) => fits(k, sizes[k])) &&
+    tongues.length > 0 && tongues.length <= 4 && tongues.every((t) => t.share > 0 && t.share <= 1);
+  return good ? { id, name, sizes, tongues } : null;
 }
