@@ -8,7 +8,7 @@ import type { Situation } from "./situation.ts";
 
 /** People per square metre at which a crowd moves people instead of people moving (Fruin, 1993). */
 export const DANGER = 7;
-/** Seconds of that before somebody can pass out. */
+/** Seconds of that before somebody counts as caught in a crush. Our own choice: no study we know gives a time. */
 export const TOO_LONG = 30;
 /** When it happens, and when the announcement starts if nobody says otherwise, in seconds. */
 export const HAPPENS = 5;
@@ -104,6 +104,8 @@ export class Run {
   readonly seconds: number;
   crowd: Crowd;
   recording?: Recording;
+  /** Can be set to something else, to see whether a result depends on it. */
+  tooLong = TOO_LONG;
   private step = 0;
   private speech: Speech | null = null;
   private obey = 1;
@@ -339,8 +341,8 @@ export class Run {
           if (crowd.tight[i] >= DANGER) {
             inDanger++;
             danger[this.areaOf(i) + 1]++;
-            if (seen[id] < TOO_LONG && (seen[id] += 1) >= TOO_LONG) this.lost++;
-          } else if (seen[id] < TOO_LONG) seen[id] = Math.max(0, seen[id] - 2);
+            if (seen[id] < this.tooLong && (seen[id] += 1) >= this.tooLong) this.lost++;
+          } else if (seen[id] < this.tooLong) seen[id] = Math.max(0, seen[id] - 2);
         }
         if (tight.length > 20) this.tightest = Math.max(this.tightest, tight.sort((a, b) => b - a)[19]);
         if (t > HAPPENS) this.spread();
