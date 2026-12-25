@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useId } from "react";
 import { cn } from "@/lib/cn";
 
@@ -11,7 +10,7 @@ interface Option<T extends string> {
   dot?: string;
 }
 
-/** One choice out of a few. The highlight slides to the chosen one. */
+/** One choice out of a few. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -44,11 +43,11 @@ export function Segmented<T extends string>({
           <label
             key={option.value}
             className={cn(
-              "relative flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-[15px] font-medium whitespace-nowrap transition-colors sm:px-4",
+              "flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-[15px] font-medium whitespace-nowrap transition-[background-color,color] duration-200 sm:px-4",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-before-lit",
               dark
-                ? on ? "text-ink-950" : "text-bone-dim hover:text-bone"
-                : on ? "text-text" : "text-text-dim hover:text-text",
+                ? on ? "bg-bone text-ink-950" : "text-bone-dim hover:text-bone"
+                : on ? "bg-card text-text shadow-sm ring-1 ring-rule" : "text-text-dim hover:text-text",
             )}
           >
             <input
@@ -58,17 +57,10 @@ export function Segmented<T extends string>({
               onChange={() => onChange(option.value)}
               className="sr-only"
             />
-            {on && (
-              <motion.span
-                layoutId={id}
-                className={cn("absolute inset-0 rounded-full", dark ? "bg-bone" : "bg-card shadow-sm ring-1 ring-rule")}
-                transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              />
-            )}
             {option.dot && (
-              <span className="relative size-2 rounded-full" style={{ background: option.dot }} />
+              <span className="size-2 rounded-full" style={{ background: option.dot }} />
             )}
-            <span className="relative">{option.label}</span>
+            {option.label}
           </label>
         );
       })}
