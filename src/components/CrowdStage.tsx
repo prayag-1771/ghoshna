@@ -88,7 +88,8 @@ export function CrowdStage({
         stage.resize();
         const resize = new ResizeObserver(() => stage.resize());
         resize.observe(element);
-        const seen = new IntersectionObserver(([entry]) => stage.setVisible(entry.isIntersecting));
+        // A quick scroll can report leaving and coming back at once. The last one is how things are now.
+        const seen = new IntersectionObserver((changes) => stage.setVisible(changes.at(-1)!.isIntersecting));
         seen.observe(element);
         cleanups.push(() => resize.disconnect(), () => seen.disconnect(), () => stage.dispose());
         setNames(stage.tagList());
