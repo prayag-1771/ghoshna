@@ -29,7 +29,16 @@ export interface Speech {
   /** Share of the crowd that can hear the loudspeakers over the noise. */
   reach: number;
   /** Said once in each of these languages, in this order. `share` of the crowd understands it. */
-  tongues?: { share: number; seconds: number }[];
+  tongues?: Said[];
+}
+
+/** An announcement in one language. */
+export interface Said {
+  /** Share of the crowd that understands it. */
+  share: number;
+  seconds: number;
+  /** Area id -> seconds until the line meant for that area is over. People don't wait for lines meant for others. */
+  until?: Record<string, number>;
 }
 
 export interface Setup {
@@ -209,7 +218,7 @@ export class Run {
   say(speech: Speech, obey: number) {
     const { crowd } = this;
     const { place } = this.built;
-    const tongues = speech.tongues ?? [{ share: 1, seconds: speech.seconds }];
+    const tongues: Said[] = speech.tongues ?? [{ share: 1, seconds: speech.seconds }];
     this.speech = speech;
     this.obey = obey;
     this.over = crowd.t + tongues.reduce((sum, t) => sum + t.seconds, 0);
@@ -220,12 +229,13 @@ export class Run {
       const area = place.areas[this.areaOf(i)];
       const shares = area && speech.groups[area.id];
       if (!shares || crowd.roll() >= listens) continue;
-      // Everyone waits for the first language they understand.
+      // Everyone waits for the first language they understand, and in it for the line that is meant for them.
       let wait = 0;
       let clear = false;
-      for (const { share, seconds } of tongues) {
-        wait += seconds;
-        if ((clear = share >= 1 || crowd.roll() < share)) break;
+      for (const { share, seconds, until } of tongues) {
+        clear = share >= 1 || crowd.roll() < share;
+        wait += clear ? (until?.[area.id] ?? seconds) : seconds;
+        if (clear) break;
       }
       if (!clear) continue;
       let pick = crowd.roll();

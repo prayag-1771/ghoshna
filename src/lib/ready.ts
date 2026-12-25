@@ -2,9 +2,9 @@
 
 /** The announcement that works best for each thing that can happen, kept in this browser. */
 import { useSyncExternalStore } from "react";
-import { PARTS, type Instruction } from "@/sim/instructions";
-import saved from "./ready.json";
-import type { SavedPlace } from "./places";
+import { PARTS, type Instruction } from "../sim/instructions.ts";
+import saved from "./ready.json" with { type: "json" };
+import type { SavedPlace } from "./places.ts";
 
 export interface Ready {
   /** Ids of its parts, joined with a plus. */

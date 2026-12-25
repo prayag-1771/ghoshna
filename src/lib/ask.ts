@@ -1,7 +1,7 @@
 /** Questions to our own server. It holds the key, and it can say no. */
-import type { Place } from "@/sim/place";
-import { SITUATIONS } from "@/sim/situation";
-import type { Heard, Listener, Problem, Report, Understood } from "@/voice/types";
+import type { Place } from "../sim/place.ts";
+import { SITUATIONS } from "../sim/situation.ts";
+import type { Heard, Listener, Problem, Report, Understood } from "../voice/types.ts";
 
 async function ask<T>(path: string, init: RequestInit): Promise<T> {
   let answer: Response;

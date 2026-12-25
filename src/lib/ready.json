@@ -1,1 +1,36 @@
-{}
+{
+ "kolkata": {
+  "rain": {"id":"lane.stop","before":54,"after":0,"tried":45},
+  "rain way-in": {"id":"lane.past+lane.back+hall.stay+passage.back","before":629,"after":493,"tried":45},
+  "rain way-out": {"id":"lane.stop","before":54,"after":0,"tried":45},
+  "rumour": {"id":"lane.past+lane.back+passage.back","before":572,"after":193,"tried":45},
+  "rumour way-in": {"id":"lane.back+hall.stay","before":682,"after":274,"tried":45},
+  "rumour way-out": {"id":"lane.past+lane.back+hall.stay+passage.back","before":636,"after":132,"tried":45},
+  "dark": {"id":"lane.stop+hall.out","before":155,"after":71,"tried":45},
+  "dark way-in": {"id":"lane.past+hall.stay+passage.back","before":134,"after":67,"tried":45},
+  "dark way-out": {"id":"hall.stay","before":228,"after":60,"tried":45},
+  "fire": {"id":"lane.past+lane.back+hall.out+passage.back","before":478,"after":277,"tried":20},
+  "fire way-in": {"id":"","before":527,"after":527,"tried":20},
+  "fire way-out": {"id":"lane.stop+hall.out","before":604,"after":385,"tried":20},
+  "full": {"id":"","before":0,"after":0,"tried":45},
+  "full way-in": {"id":"lane.past+hall.stay+passage.back","before":31,"after":22,"tried":45},
+  "full way-out": {"id":"","before":0,"after":0,"tried":45}
+ },
+ "pune": {
+  "rain": {"id":"lane.stop","before":8,"after":0,"tried":45},
+  "rain way-in": {"id":"lane.stop","before":474,"after":352,"tried":45},
+  "rain way-out": {"id":"lane.stop","before":8,"after":0,"tried":45},
+  "rumour": {"id":"lane.stop","before":386,"after":208,"tried":45},
+  "rumour way-in": {"id":"lane.past+lane.back+hall.stay+passage.back","before":468,"after":176,"tried":45},
+  "rumour way-out": {"id":"lane.past+lane.back+hall.stay","before":428,"after":112,"tried":45},
+  "dark": {"id":"lane.past+hall.stay+passage.on","before":88,"after":32,"tried":45},
+  "dark way-in": {"id":"lane.stop+hall.stay+passage.back","before":76,"after":50,"tried":45},
+  "dark way-out": {"id":"lane.past+hall.stay+passage.on","before":114,"after":38,"tried":45},
+  "fire": {"id":"lane.past+lane.back+hall.out","before":467,"after":149,"tried":20},
+  "fire way-in": {"id":"lane.past+lane.back+hall.out","before":505,"after":319,"tried":20},
+  "fire way-out": {"id":"lane.past+lane.back+hall.out","before":476,"after":121,"tried":20},
+  "full": {"id":"","before":0,"after":0,"tried":45},
+  "full way-in": {"id":"lane.past+passage.back","before":29,"after":20,"tried":45},
+  "full way-out": {"id":"","before":0,"after":0,"tried":45}
+ }
+}

@@ -1,13 +1,13 @@
 /** From words to what the simulated crowd does, and from results back to words. */
-import type { Checked } from "@/sim/check";
-import { speechFor, type Instruction } from "@/sim/instructions";
-import type { Place } from "@/sim/place";
-import type { Speech } from "@/sim/run";
-import { LINES, OPENERS, type ReadyLine } from "@/voice/lines";
-import type { Understood } from "@/voice/types";
-import { say } from "./ask";
-import { language, secondsFor } from "./languages";
-import type { Tongue } from "./places";
+import type { Checked } from "../sim/check.ts";
+import { speechFor, type Instruction } from "../sim/instructions.ts";
+import type { Place } from "../sim/place.ts";
+import type { Said, Speech } from "../sim/run.ts";
+import { LINES, OPENERS, type ReadyLine } from "../voice/lines.ts";
+import type { Understood } from "../voice/types.ts";
+import { say } from "./ask.ts";
+import { language, secondsFor } from "./languages.ts";
+import type { Tongue } from "./places.ts";
 
 /** Share of a crowd that catches what a loudspeaker says over the noise. */
 export const HEARD = 0.9;
@@ -29,9 +29,18 @@ export interface Spoken {
   seconds: number;
 }
 
-/** In a fire the people inside come first. Otherwise the lane does, because it has to stop pushing. */
-const inOrder = ({ parts }: Instruction, situation: string) =>
-  situation === "fire" ? [...parts].sort((a, b) => Number(b.id.startsWith("hall.")) - Number(a.id.startsWith("hall."))) : parts;
+/**
+ * Whom to speak to first. Seconds count, so it is the group where the trouble starts: the lane when it
+ * pushes in from the rain, the hall when people in there start to run. Compared in bench/order.ts.
+ */
+const FIRST: Record<string, string[]> = {
+  rain: ["lane", "hall", "passage"],
+  full: ["lane", "hall", "passage"],
+  rumour: ["hall", "passage", "lane"],
+  dark: ["hall", "passage", "lane"],
+  fire: ["hall", "lane", "passage"],
+};
+const inOrder = ({ parts }: Instruction, situation: string) => FIRST[situation].flatMap((who) => parts.filter((p) => p.id.startsWith(`${who}.`)));
 
 /** The ready lines that make up an announcement, in one language. Null if one of them is missing. */
 export function spokenIn(instruction: Instruction, code: string, situation: string, opener: string | undefined = OPENERS[situation]): Spoken | null {
@@ -47,9 +56,12 @@ export const spokenInAll = (instruction: Instruction, tongues: Tongue[], situati
 /** What to play, in order. A line without a recording is spoken by the server. */
 export const soundsOf = (spoken: Spoken[]) => spoken.flatMap(({ code, lines }) => lines.map((l) => l.file ?? (() => say(l.text, code))));
 
+/** Which groups a line is meant for. */
+const wantOf = (line: ReadyLine) => Object.values(LINES).find((i) => Object.values(i.in).includes(line))?.want ?? {};
+
 /** Lines are played one after another. Each group follows the line that is meant for it, and is only a little moved by the rest. */
 function heardTogether(lines: ReadyLine[]): Speech["groups"] {
-  const all = lines.map((l) => ({ groups: l.groups, want: Object.values(LINES).find((i) => Object.values(i.in).includes(l))?.want ?? {} }));
+  const all = lines.map((l) => ({ groups: l.groups, want: wantOf(l) }));
   return Object.fromEntries(
     Object.keys(all[0].groups).map((area) => {
       const meant = all.filter((l) => l.want[area]);
@@ -59,11 +71,25 @@ function heardTogether(lines: ReadyLine[]): Speech["groups"] {
   );
 }
 
+/** For each group, the second at which the line meant for it is over. */
+function ends(lines: ReadyLine[]) {
+  const until: Record<string, number> = {};
+  let second = 0;
+  for (const line of lines) {
+    second += line.seconds + PAUSE;
+    for (const area of Object.keys(wantOf(line))) until[area] ??= second - PAUSE;
+  }
+  return until;
+}
+
 /** An instruction as it will really be said: once in every language of this crowd. */
 export function speechOf(instruction: Instruction, tongues: Tongue[], situation: string): Speech | null {
   const plain = speechFor(instruction);
   if (!plain) return null;
-  const spoken = tongues.map(({ code, share }) => ({ share, seconds: spokenIn(instruction, code, situation)?.seconds ?? instruction.parts.length * 5 }));
+  const spoken = tongues.map(({ code, share }): Said => {
+    const said = spokenIn(instruction, code, situation);
+    return said ? { share, seconds: said.seconds, until: ends(said.lines) } : { share, seconds: instruction.parts.length * 5 };
+  });
   // What these lines make people do in the first language, as measured, instead of the perfect case.
   const first = tongues[0] && spokenIn(instruction, tongues[0].code, situation);
   if (first) plain.groups = heardTogether(first.lines);

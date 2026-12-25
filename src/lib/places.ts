@@ -2,7 +2,7 @@
 
 /** The places people have added. They stay in this browser and are sent nowhere. */
 import { useMemo, useSyncExternalStore } from "react";
-import { PANDAL, pandal, type PandalSizes } from "@/sim/place";
+import { PANDAL, pandal, type PandalSizes } from "../sim/place.ts";
 
 export interface Tongue {
   code: string;

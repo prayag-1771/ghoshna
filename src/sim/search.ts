@@ -42,14 +42,14 @@ export interface Found {
 }
 
 /** The whole search on one core. The website spreads the same steps over workers. */
-export function search(built: Built, situation: Situation, at = SPOKEN) {
+export function search(built: Built, situation: Situation, at = SPOKEN, speak: (instruction: Instruction) => Speech | null = speechFor) {
   const all = instructions(built.place, situation);
   const go = starter(built, situation);
-  const first = all.map((instruction) => ({ instruction, score: worst([go(speechFor(instruction), 0.5, 1, at + 80, at)]) }));
+  const first = all.map((instruction) => ({ instruction, score: worst([go(speak(instruction), 0.5, 1, at + 80, at)]) }));
   const short = shortlist(first);
   const checked = short.map(({ instruction }) => ({
     instruction,
-    score: worst([1, 2].flatMap((seed) => [FEW, MANY].map((obey) => go(speechFor(instruction), obey, seed, LASTS, at)))),
+    score: worst([1, 2].flatMap((seed) => [FEW, MANY].map((obey) => go(speak(instruction), obey, seed, LASTS, at)))),
   }));
   return { first, checked: rank(checked), tried: all.length };
 }
