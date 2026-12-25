@@ -1,6 +1,6 @@
 /** Runs simulations away from the page, so that the page never freezes. */
 import { build, type Built, type Place } from "./place.ts";
-import { Run, SPOKEN, type Outcome, type Speech } from "./run.ts";
+import type { Outcome, Speech } from "./run.ts";
 import { starter } from "./search.ts";
 import { SITUATIONS } from "./situation.ts";
 
@@ -24,21 +24,15 @@ let key = "";
 let built: Built;
 let go = new Map<string, ReturnType<typeof starter>>();
 
-function answer({ place, blocked, situation, speech, obey, seed, seconds, at = SPOKEN, record }: Job): Outcome {
+function answer({ place, blocked, situation, speech, obey, seed, seconds, at, record }: Job): Outcome {
   const now = JSON.stringify([place, blocked]);
   if (now !== key) {
     key = now;
     built = build(place, blocked);
     go = new Map();
   }
-  const happening = SITUATIONS[situation];
-  if (record) {
-    const one = new Run(built, happening, seed, seconds, record).until(at);
-    if (speech) one.say(speech, obey);
-    return one.until(one.seconds).outcome();
-  }
-  if (!go.has(situation)) go.set(situation, starter(built, happening));
-  return go.get(situation)!(speech, obey, seed, seconds, at);
+  if (!go.has(situation)) go.set(situation, starter(built, SITUATIONS[situation]));
+  return go.get(situation)!(speech, obey, seed, seconds, at, record);
 }
 
 self.onmessage = ({ data: { id, job } }: MessageEvent<{ id: number; job: Job }>) => {

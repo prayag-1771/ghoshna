@@ -15,6 +15,8 @@ export interface Showing {
   /** Colours the rings: words that work, or not. */
   good?: boolean;
   raining?: boolean;
+  /** Something else is in front of it. */
+  covered?: boolean;
 }
 
 /**
@@ -140,10 +142,11 @@ export function CrowdStage({
   );
 }
 
-function show(scene: CrowdScene, { recording, time, speaking = null, good = false, raining = false }: Showing) {
+function show(scene: CrowdScene, { recording, time, speaking = null, good = false, raining = false, covered = false }: Showing) {
   scene.setRecording(recording);
   scene.time = time;
   scene.speaking = speaking;
   scene.good = good;
   scene.raining = raining;
+  scene.covered = covered;
 }

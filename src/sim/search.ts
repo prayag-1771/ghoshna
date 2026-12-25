@@ -7,6 +7,8 @@ import type { Situation } from "./situation.ts";
 /** People may listen badly or well. An announcement has to work both ways. */
 export const FEW = 0.35;
 export const MANY = 0.7;
+/** How everything is tried in the first round. */
+export const FIRST = { obey: FEW, seed: 1 };
 
 export interface Score {
   /** The worst of its runs. */
@@ -27,12 +29,13 @@ export const cost = (s: Pick<Score, "crushed" | "inside">, parts = 0) => s.crush
 /** Starts once per seed; every announcement carries on from a copy of that moment. */
 export function starter(built: Built, situation: Situation) {
   const starts = new Map<string, Run>();
-  return (speech: Speech | null, obey: number, seed: number, seconds = LASTS, at = SPOKEN, enough = Infinity) => {
-    const key = `${seed}:${seconds}:${at}`;
-    if (!starts.has(key)) starts.set(key, new Run(built, situation, seed, seconds).until(at));
+  /** `record` is the time between two recorded pictures, or 0 for none. */
+  return (speech: Speech | null, obey: number, seed: number, seconds = LASTS, at = SPOKEN, record = 0) => {
+    const key = `${seed}:${seconds}:${at}:${record}`;
+    if (!starts.has(key)) starts.set(key, new Run(built, situation, seed, seconds, record).until(at));
     const one = starts.get(key)!.copy();
     if (speech) one.say(speech, obey);
-    return one.until(seconds, enough).outcome();
+    return one.until(seconds).outcome();
   };
 }
 
@@ -45,7 +48,7 @@ export interface Found {
 export function search(built: Built, situation: Situation, at = SPOKEN, speak: (instruction: Instruction) => Speech | null = speechFor) {
   const all = instructions(built.place, situation);
   const go = starter(built, situation);
-  const first = all.map((instruction) => ({ instruction, score: worst([go(speak(instruction), 0.5, 1, at + 80, at)]) }));
+  const first = all.map((instruction) => ({ instruction, score: worst([go(speak(instruction), FIRST.obey, FIRST.seed, LASTS, at)]) }));
   const short = shortlist(first);
   const checked = short.map(({ instruction }) => ({
     instruction,
@@ -54,11 +57,11 @@ export function search(built: Built, situation: Situation, at = SPOKEN, speak: (
   return { first, checked: rank(checked), tried: all.length };
 }
 
-export const rank = (list: Found[]) =>
+export const rank = <T extends Found>(list: T[]) =>
   [...list].sort((a, b) => cost(a.score, a.instruction.parts.length) - cost(b.score, b.instruction.parts.length));
 
-/** The best few of the quick round, always with silence next to them. */
-export function shortlist(first: Found[], keep = 6) {
+/** The best few of the first round, always with silence next to them. */
+export function shortlist<T extends Found>(first: T[], keep = 6): T[] {
   const best = rank(first.filter((f) => f.instruction.parts.length)).slice(0, keep);
   return [...best, ...first.filter((f) => !f.instruction.parts.length)];
 }

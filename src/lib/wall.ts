@@ -126,10 +126,13 @@ export class Wall {
     options.stage.addEventListener("pointermove", this.point);
     options.stage.addEventListener("pointerleave", this.leave);
     const tick = (ms: number) => {
-      this.start ||= ms;
-      this.now = (ms - this.start) / 1000;
-      this.draw();
       this.request = requestAnimationFrame(tick);
+      this.start ||= ms;
+      const now = (ms - this.start) / 1000;
+      // Twenty pictures a second are plenty for small squares, and leave a quarter more of the processor to the runs.
+      if (now > 1 && now - this.now < 0.045) return;
+      this.now = now;
+      this.draw();
     };
     this.request = requestAnimationFrame(tick);
   }

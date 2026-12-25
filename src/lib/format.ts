@@ -12,3 +12,6 @@ export const people = (n: number) => (Math.round(n) === 1 ? "1 person" : `${numb
 
 /** 3 metres, 2.5 metres. */
 export const metres = (m: number) => `${Number(m.toFixed(1))} m`;
+
+/** A few people in a crowd of hundreds can be chance, but that is not nobody. */
+export const nobody = (n: number) => (n ? "almost nobody" : "nobody");

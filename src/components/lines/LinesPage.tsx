@@ -115,7 +115,7 @@ function Waiting({ progress, mine, of }: { progress: Progress | null; mine: bool
   return (
     <div role="status">
       <p className="flex items-center gap-2.5">
-        <LoaderCircle className="size-5 animate-spin" /> {progress.tried < progress.of ? `Tried ${progress.tried} of ${progress.of} ${of}` : "Trying the best ones again, harder"}
+        <LoaderCircle className="size-5 animate-spin" /> {progress.tried < progress.of ? `Tried ${progress.tried} of ${progress.of} ${of}` : "Trying the best ones again"}
       </p>
       <div className="mt-3 h-2 max-w-sm overflow-hidden rounded-full bg-paper">
         <div className="h-full rounded-full bg-after transition-[width] duration-300" style={{ width: `${(progress.tried / progress.of) * 100}%` }} />
@@ -162,21 +162,23 @@ function Line({ saved, line, sound, name, onAgain }: { saved: SavedPlace; line: 
       ) : (
         <p className="text-2xl leading-snug font-medium">{meaning(instruction)}</p>
       )}
-      <div className="no-print mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="no-print mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5">
         {spoken.length > 0 && (
           <Button onClick={() => (on ? sound.stop() : sound.play(name, soundsOf(spoken)).catch(() => {}))}>
             {on ? <Square className="size-4" fill="currentColor" /> : <Volume2 className="size-5" />}
             {on ? "Stop" : spoken.length > 1 ? `Play it in ${spoken.length} languages` : `Play it in ${language(spoken[0].code).name}`}
           </Button>
         )}
-        <p>
-          <b className="text-xl font-semibold tabular-nums">{number(line.before)} → {number(line.after)}</b>{" "}
-          <span className="text-text-dim">
-            {harmed(name)}
-            {seconds > 0 && `, ${seconds} s to say`}
-          </span>
-        </p>
-        <Again onClick={onAgain} />
+        <div className="flex flex-wrap items-center gap-x-5 max-lg:basis-full">
+          <p>
+            <b className="text-xl font-semibold tabular-nums">{number(line.before)} → {number(line.after)}</b>{" "}
+            <span className="text-text-dim">
+              {harmed(name)}
+              {seconds > 0 && `, ${seconds} s to say`}
+            </span>
+          </p>
+          <Again onClick={onAgain} />
+        </div>
       </div>
     </div>
   );

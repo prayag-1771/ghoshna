@@ -11,7 +11,7 @@ import { useMic } from "@/hooks/useMic";
 import { usePlayback } from "@/hooks/usePlayback";
 import { hear, understand } from "@/lib/ask";
 import { cn } from "@/lib/cn";
-import { clock, number } from "@/lib/format";
+import { clock, number, people } from "@/lib/format";
 import { LANGUAGES, languageOf } from "@/lib/languages";
 import { useGround, type SavedPlace } from "@/lib/places";
 import { meaning, reason, speechFrom, spokenIn, total, verdict } from "@/lib/words";
@@ -135,8 +135,9 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
       speaking: speech ? ([at, at + speech.seconds] as [number, number]) : null,
       good: view === "best",
       raining: situation === "rain",
+      covered: searching && !!silence,
     }),
-    [current, play.time, speech, at, view, situation],
+    [current, play.time, speech, at, view, situation, searching, silence],
   );
   const subtitle = talking
     ? view === "yours"
@@ -320,7 +321,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
             {yours && silence ? (
               <VerdictCard yours={yours.checked} silence={silence} what={verdict(yours.checked, silence)} reasons={reason(yours.checked, place)} fire={situation === "fire"} />
             ) : (
-              <Card title={silence ? `If nobody says anything, ${number(total(silence))} get caught in a crush` : "Working it out…"}>
+              <Card title={silence ? `If nobody says anything, ${people(total(silence))} ${total(silence) === 1 ? "gets" : "get"} caught in a crush` : "Working it out…"}>
                 <p className="text-text-dim">
                   {silence && total(silence) <= FINE
                     ? "This place copes on its own. Try your announcement anyway, because the wrong one can still do harm."

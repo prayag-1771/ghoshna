@@ -159,12 +159,13 @@ export class Run {
       }
   }
 
-  /** The same moment again, without a recording. */
+  /** The same moment again, with what has been recorded until then. */
   copy(): Run {
     const twin: Run = Object.create(Run.prototype);
+    const r = this.recording;
     Object.assign(twin, this, {
       crowd: this.crowd.copy(),
-      recording: undefined,
+      recording: r && { ...r, xy: r.xy.slice(), tight: r.tight.slice(), mood: r.mood.slice() },
       mood: this.mood.slice(),
       seen: this.seen.slice(),
       plans: new Map(this.plans),
@@ -299,8 +300,8 @@ export class Run {
     for (let i = 0; i < crowd.n; i++) if (crowd.goal[i] === g && crowd.y[i] > place.arrive.y && crowd.roll() < 0.02) crowd.goal[i] = STAND;
   }
 
-  /** Carries on until this second, or until more than `enough` people are crushed. */
-  until(seconds: number, enough = Infinity) {
+  /** Carries on until this second. */
+  until(seconds: number) {
     const { crowd, plans, mood, recording, every, seen, danger } = this;
     const { place, goals } = this.built;
     const last = Math.round(seconds / DT);
@@ -348,7 +349,6 @@ export class Run {
         if (t > HAPPENS) this.spread();
         this.now.push(inDanger);
         this.curve.push(this.lost);
-        if (this.lost > enough) break;
       }
       if (frame) {
         const f = (k / every) * recording.people;

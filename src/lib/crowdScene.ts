@@ -179,6 +179,8 @@ export class CrowdScene {
   /** Tone of the rings: what you said, or a line that works. */
   good = false;
   raining = false;
+  /** Something else is in front of it, so there is nothing to draw. */
+  covered = false;
   private readonly o: Options;
 
   constructor(canvas: HTMLCanvasElement, options: Options = {}) {
@@ -205,7 +207,7 @@ export class CrowdScene {
     }
     const tick = (now: number) => {
       this.request = requestAnimationFrame(tick);
-      if (!this.visible) return;
+      if (!this.visible || this.covered) return;
       const dt = Math.min(0.05, (now - this.last) / 1000);
       this.last = now;
       this.clock += dt;

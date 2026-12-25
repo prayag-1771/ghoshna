@@ -25,11 +25,15 @@ const stop = speechFor({ id: "lane.stop", parts: [PARTS.lane[0]] });
 
 test("the same seed gives the same run, also when it carries on from a copy", () => {
   const setup = { built: small, situation: rain, speech: stop, obey: 0.7, seed: 4, seconds: 60 };
-  const a = run(setup);
-  const b = new Run(small, rain, 4, 60).until(SPOKEN).copy();
-  b.say(stop!, 0.7);
-  assert.deepEqual(b.until(60).outcome(), a);
-  assert.deepEqual(run(setup), a);
+  const a = run(setup, 1);
+  const start = new Run(small, rain, 4, 60, 1).until(SPOKEN);
+  // Twice, because one announcement must leave no trace in the next.
+  for (let k = 0; k < 2; k++) {
+    const b = start.copy();
+    b.say(stop!, 0.7);
+    assert.deepEqual(b.until(60).outcome(), a);
+  }
+  assert.deepEqual(run(setup, 1), a);
 });
 
 test("nobody ends up inside a wall, and a recording shows everybody", () => {

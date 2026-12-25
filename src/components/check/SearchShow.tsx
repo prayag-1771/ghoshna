@@ -6,7 +6,7 @@ import { CrowdStage } from "@/components/CrowdStage";
 import { Button } from "@/components/ui/Button";
 import { usePlayback } from "@/hooks/usePlayback";
 import { cn } from "@/lib/cn";
-import { number } from "@/lib/format";
+import { nobody, number } from "@/lib/format";
 import type { Tongue } from "@/lib/places";
 import { Wall, type Tile } from "@/lib/wall";
 import { meaning, speechOf, total } from "@/lib/words";
@@ -94,6 +94,7 @@ export function SearchShow({
           setStep("check");
         },
       );
+      wall.dispose();
       setBest(found);
       setStep("best");
       done.current(found);
@@ -125,12 +126,12 @@ export function SearchShow({
         <header className="flex items-start justify-between gap-4 px-4 pt-4 sm:px-8 sm:pt-6">
           <div>
             <h2 className="text-xl font-semibold sm:text-3xl">
-              {step === "search" ? "Every square is a different announcement" : "Trying the best ones again, harder"}
+              {step === "search" ? "Every square is a different announcement" : "Trying the best ones again"}
             </h2>
             <p className="mt-1 text-bone-dim">
               {step === "search"
-                ? "Its number is how many people get caught in a crush. Green is nobody."
-                : "Once with few people listening, once with many, and each time with a different crowd."}
+                ? "Its number is how many people get caught in a crush when few of them listen. Green is three or fewer."
+                : "Now with many people listening too, and all of it with another crowd."}
             </p>
           </div>
           <Button look="ghost" size="sm" onClick={onClose}>Stop</Button>
@@ -141,7 +142,7 @@ export function SearchShow({
             <div>
               <dl className="flex gap-x-10 sm:gap-x-14">
                 <Stat label="Announcements tried" value={tried} />
-                <Stat label="Keep everyone safe" value={safe} lit />
+                <Stat label="3 or fewer caught" value={safe} lit />
               </dl>
               <p ref={trying} aria-hidden className="mt-3 line-clamp-2 h-11 text-[15px] leading-snug text-bone-dim" />
               <p role="alert" className="text-before-lit empty:hidden">{problem}</p>
@@ -166,6 +167,9 @@ function Stat({ label, value, lit }: { label: string; value: React.Ref<HTMLEleme
     </div>
   );
 }
+
+/** Without jumping there: the heading should be seen first. */
+const focus = (button: HTMLButtonElement | null) => button?.focus({ preventScroll: true });
 
 function Answer({ scene, best, silence, tongues, onClose }: { scene: Scene; best: Best; silence: Checked; tongues: Tongue[]; onClose: () => void }) {
   const at = scene.at ?? SPOKEN;
@@ -197,7 +201,7 @@ function Answer({ scene, best, silence, tongues, onClose }: { scene: Scene; best
         <p className="mt-2 text-lg text-bone-dim">
           {helps
             ? after <= FINE
-              ? `The best of ${tried} announcements. Nobody gets caught in a crush, with few people listening or with many.`
+              ? `The best of ${tried} announcements. With few people listening or with many, ${nobody(after)} gets caught in a crush.`
               : `The best of ${tried} announcements, but not good enough on its own. Fewer people or a wider way in would do more.`
             : `${tried} announcements were tried, and none of them made this better.`}
         </p>
@@ -206,17 +210,21 @@ function Answer({ scene, best, silence, tongues, onClose }: { scene: Scene; best
             <SayThis instruction={instruction} tongues={tongues} situation={scene.situation} dark />
           </div>
         )}
-        <p className="mt-6 text-4xl leading-none font-semibold tabular-nums sm:text-5xl">
-          <span className="text-before-lit">{number(before)}</span>
-          <span className="text-bone-dim"> → </span>
-          <span className="text-after-lit">{number(after)}</span>
-        </p>
-        <p className="mt-2 text-bone-dim">
-          {scene.situation === "fire" ? "People caught in a crush or still inside" : "People caught in a crush"}, saying nothing against saying this. Worst of four runs.
-        </p>
-        <Button autoFocus look="accent" size="lg" className="mt-7" onClick={onClose}>
-          Look at it closely <ArrowRight className="size-5" />
-        </Button>
+        <div className="sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ink-700 bg-ink-900 py-4">
+          <div className="min-w-56 flex-1 basis-56">
+            <p className="text-4xl leading-none font-semibold tabular-nums">
+              <span className="text-before-lit">{number(before)}</span>
+              <span className="text-bone-dim"> → </span>
+              <span className="text-after-lit">{number(after)}</span>
+            </p>
+            <p className="mt-1.5 text-[15px] leading-snug text-bone-dim">
+              {scene.situation === "fire" ? "Caught in a crush or still inside" : "Caught in a crush"}, saying nothing against saying this. The worst of four runs.
+            </p>
+          </div>
+          <Button ref={focus} look="accent" size="lg" className="max-sm:w-full" onClick={onClose}>
+            Look at it closely <ArrowRight className="size-5" />
+          </Button>
+        </div>
       </div>
     </div>
   );

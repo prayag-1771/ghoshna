@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import { number } from "@/lib/format";
+import { nobody, number } from "@/lib/format";
 import { density, type SavedPlace } from "@/lib/places";
 import { closeAt, FINE, type Room } from "@/sim/room";
 
@@ -10,6 +10,7 @@ export const roughly = (people: number) => number(Math.floor(people / 10) * 10);
 export function CloseGate({ saved, room }: { saved: SavedPlace; room: Room }) {
   const at = closeAt(room);
   const { inside, waiting } = saved.sizes;
+  const caught = Math.max(0, ...[room.rain, room.rumour].flatMap((row) => row.slice(0, at + 1)));
   const lane = (density(saved).lane * room.people[Math.max(0, at)]) / (inside + waiting);
   return (
     <>
@@ -23,7 +24,7 @@ export function CloseGate({ saved, room }: { saved: SavedPlace; room: Room }) {
       <p className="mt-1 max-w-prose text-text-dim print:mt-0 print:max-w-none print:text-[12.5px] print:text-text">
         {at < 0
           ? "Even then a shower or a rumour gets people caught in a crush if nobody finds the right words. A wider way in helps more than anything you can say."
-          : `Up to there, rain or a rumour gets nobody caught in a crush, even if no one says a word. In the lane that is about ${lane.toFixed(1)} people on every square metre.`}
+          : `Up to there, rain or a rumour gets ${nobody(caught)} caught in a crush, even if no one says a word. In the lane that is about ${lane.toFixed(1)} people on every square metre.`}
       </p>
     </>
   );
