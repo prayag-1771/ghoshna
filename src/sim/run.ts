@@ -10,11 +10,13 @@ import type { Situation } from "./situation.ts";
 export const DANGER = 7;
 /** Seconds of that before somebody can pass out. */
 export const TOO_LONG = 30;
-/** When it happens, and when the announcement starts, in seconds. */
+/** When it happens, and when the announcement starts if nobody says otherwise, in seconds. */
 export const HAPPENS = 5;
 export const SPOKEN = 30;
 export const LASTS = 150;
 const DT = 0.1;
+/** Chance per second that somebody with nothing else to go by runs along with a neighbour who runs. */
+const FOLLOW = 0.15;
 
 /** What each part of the crowd takes from an announcement. */
 export interface Speech {
@@ -24,8 +26,10 @@ export interface Speech {
   hurry: number;
   /** Seconds it takes to say. */
   seconds: number;
-  /** Share of the crowd that hears and understands it. */
+  /** Share of the crowd that can hear the loudspeakers over the noise. */
   reach: number;
+  /** Said once in each of these languages, in this order. `share` of the crowd understands it. */
+  tongues?: { share: number; seconds: number }[];
   /** Those nearest to the way out go first. */
   nearestFirst?: boolean;
 }
@@ -38,6 +42,8 @@ export interface Setup {
   obey: number;
   seed: number;
   seconds?: number;
+  /** Second at which the announcement starts. */
+  at?: number;
 }
 
 /** Positions every half second, so that a run can be played back and dragged. */
@@ -94,6 +100,9 @@ export class Run {
   private step = 0;
   private speech: Speech | null = null;
   private obey = 1;
+  /** When newcomers have heard it too, and what share of them. */
+  private over = Infinity;
+  private heard = 1;
   private mood: Uint8Array;
   private seen: Float32Array;
   private plans = new Map<number, Plan>();
@@ -200,25 +209,62 @@ export class Run {
 
   /** Says something to the crowd, now. */
   say(speech: Speech, obey: number) {
-    this.speech = speech;
-    this.obey = obey;
     const { crowd } = this;
     const { place, ground, routes } = this.built;
+    const tongues = speech.tongues ?? [{ share: 1, seconds: speech.seconds }];
+    this.speech = speech;
+    this.obey = obey;
+    this.over = crowd.t + tongues.reduce((sum, t) => sum + t.seconds, 0);
+    this.heard = speech.reach * (1 - tongues.reduce((none, t) => none * (1 - t.share), 1));
     // Fear spreads by itself. A calm request reaches only those who listen.
     const listens = speech.reach * (obey + (1 - obey) * speech.hurry);
     for (let i = 0; i < crowd.n; i++) {
       const area = place.areas[this.areaOf(i)];
       const shares = area && speech.groups[area.id];
       if (!shares || crowd.roll() >= listens) continue;
+      // Everyone waits for the first language they understand.
+      let wait = 0;
+      let clear = false;
+      for (const { share, seconds } of tongues) {
+        wait += seconds;
+        if ((clear = share >= 1 || crowd.roll() < share)) break;
+      }
+      if (!clear) continue;
       let pick = crowd.roll();
       const option = area.options.find((o) => (pick -= shares[o.id] ?? 0) < 0);
       if (!option) continue;
-      let wait = speech.seconds + 0.5 + crowd.roll() * ((1 - speech.hurry) * 11 + 2);
+      wait += 0.5 + crowd.roll() * ((1 - speech.hurry) * 11 + 2);
       if (speech.nearestFirst && option.goal) {
         const at = Math.floor(crowd.y[i] / ground.cell) * ground.nx + Math.floor(crowd.x[i] / ground.cell);
         wait += Math.max(0, routes[this.goal(option.goal)].far[at] - 45) * 2.2;
       }
       this.decide(i, option, wait, speech.hurry, 2);
+    }
+  }
+
+  /** Once a second: people notice what is going on, or run along with those next to them. */
+  private spread() {
+    const { crowd, plans, mood, situation } = this;
+    const { place, goals } = this.built;
+    const { noticed } = situation;
+    for (let i = 0; i < crowd.n; i++) {
+      const id = crowd.id[i];
+      if (mood[id] || plans.has(id)) continue;
+      if (noticed && crowd.roll() < 1 / noticed.seconds) {
+        const area = place.areas[this.areaOf(i)];
+        if (area && noticed.areas.includes(area.id)) {
+          let pick = crowd.roll();
+          const option = area.options.find((o) => (pick -= noticed.options[o.id] ?? 0) < 0);
+          if (option) this.decide(i, option, crowd.roll() * 2, noticed.hurry, 1);
+          continue;
+        }
+      }
+      const other = crowd.nearby(i);
+      if (other < 0 || !mood[crowd.id[other]]) continue;
+      const g = crowd.goal[other];
+      const hurry = (CALM - crowd.size[other]) / (CALM - PRESSED);
+      if (g < 0 || !place.exits.includes(goals[g]) || crowd.roll() >= FOLLOW * hurry) continue;
+      this.decide(i, { goal: goals[g] }, 0.5, hurry, 1);
     }
   }
 
@@ -232,9 +278,9 @@ export class Run {
         this.coming[k]--;
         // Newcomers hear it too, if it was meant for the end of the line.
         const end = place.areas[areaAt(place, a.rect.x0 + 0.1, (a.rect.y0 + a.rect.y1) / 2)];
-        const shares = speech && t > SPOKEN + speech.seconds && end ? speech.groups[end.id] : undefined;
+        const shares = speech && t > this.over && end ? speech.groups[end.id] : undefined;
         const away = shares ? 1 - (shares.on ?? 0) - (shares.same ?? 0) : 0;
-        if (away > 0 && crowd.roll() < away * this.obey * speech!.reach) continue;
+        if (away > 0 && crowd.roll() < away * this.obey * this.heard) continue;
         const x = a.rect.x0 + crowd.roll() * (a.rect.x1 - a.rect.x0);
         const y = a.rect.y0 + 0.3 + crowd.roll() * (a.rect.y1 - a.rect.y0 - 0.6);
         const i = crowd.add({ x, y, goal: this.goal(a.goal), size: wet ? PRESSED : CALM });
@@ -293,6 +339,7 @@ export class Run {
           } else if (seen[id] < TOO_LONG) seen[id] = Math.max(0, seen[id] - 2);
         }
         if (tight.length > 20) this.tightest = Math.max(this.tightest, tight.sort((a, b) => b - a)[19]);
+        if (t > HAPPENS) this.spread();
         this.now.push(inDanger);
         this.curve.push(this.lost);
         if (this.lost > enough) break;
@@ -333,8 +380,8 @@ export class Run {
 }
 
 /** One run from start to end. */
-export function run({ built, situation, speech, obey, seed, seconds = LASTS }: Setup, record = 0): Outcome {
-  const one = new Run(built, situation, seed, seconds, record).until(SPOKEN);
+export function run({ built, situation, speech, obey, seed, seconds = LASTS, at = SPOKEN }: Setup, record = 0): Outcome {
+  const one = new Run(built, situation, seed, seconds, record).until(at);
   if (speech) one.say(speech, obey);
   return one.until(seconds).outcome();
 }

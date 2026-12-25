@@ -6,6 +6,8 @@ export interface Situation {
   text: string;
   /** What part of each group does by itself, within a few seconds. */
   alone: { area: string; share: number; option?: string; press?: boolean; hurry?: number }[];
+  /** Everyone else in these areas notices it in the end, after `seconds` on average. */
+  noticed?: { areas: string[]; seconds: number; options: Record<string, number>; hurry: number };
   /** Getting everybody out matters more than keeping them in place. */
   leave?: string[];
   /** Walking speed compared with normal. */
@@ -48,9 +50,11 @@ export const SITUATIONS: Record<string, Situation> = {
     name: "Fire",
     text: "There is a fire at the stage inside the hall. Smoke is spreading.",
     alone: [
-      { area: "hall", share: 0.25, option: "out", hurry: 0.8 },
-      { area: "hall", share: 0.25, option: "in", hurry: 0.8 },
+      { area: "hall", share: 0.1, option: "out", hurry: 0.8 },
+      { area: "hall", share: 0.15, option: "in", hurry: 0.8 },
     ],
+    // More people run back the way they came than look for another way out (Sime, 1985).
+    noticed: { areas: ["hall"], seconds: 60, options: { in: 0.6, out: 0.4 }, hurry: 0.8 },
     leave: ["hall", "passage"],
   },
   full: {

@@ -12,6 +12,8 @@ export interface Job {
   obey: number;
   seed: number;
   seconds?: number;
+  /** Second at which the announcement starts. */
+  at?: number;
   /** Seconds between two recorded pictures. Without it nothing is recorded. */
   record?: number;
 }
@@ -22,7 +24,7 @@ let key = "";
 let built: Built;
 let go = new Map<string, ReturnType<typeof starter>>();
 
-function answer({ place, blocked, situation, speech, obey, seed, seconds, record }: Job): Outcome {
+function answer({ place, blocked, situation, speech, obey, seed, seconds, at = SPOKEN, record }: Job): Outcome {
   const now = JSON.stringify([place, blocked]);
   if (now !== key) {
     key = now;
@@ -31,12 +33,12 @@ function answer({ place, blocked, situation, speech, obey, seed, seconds, record
   }
   const happening = SITUATIONS[situation];
   if (record) {
-    const one = new Run(built, happening, seed, seconds, record).until(SPOKEN);
+    const one = new Run(built, happening, seed, seconds, record).until(at);
     if (speech) one.say(speech, obey);
     return one.until(one.seconds).outcome();
   }
   if (!go.has(situation)) go.set(situation, starter(built, happening));
-  return go.get(situation)!(speech, obey, seed, seconds);
+  return go.get(situation)!(speech, obey, seed, seconds, at);
 }
 
 self.onmessage = ({ data: { id, job } }: MessageEvent<{ id: number; job: Job }>) => {

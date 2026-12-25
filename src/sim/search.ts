@@ -27,9 +27,9 @@ export const cost = (s: Pick<Score, "crushed" | "inside">, parts = 0) => s.crush
 /** Starts once per seed; every announcement carries on from a copy of that moment. */
 export function starter(built: Built, situation: Situation) {
   const starts = new Map<string, Run>();
-  return (speech: Speech | null, obey: number, seed: number, seconds = LASTS, enough = Infinity) => {
-    const key = `${seed}:${seconds}`;
-    if (!starts.has(key)) starts.set(key, new Run(built, situation, seed, seconds).until(SPOKEN));
+  return (speech: Speech | null, obey: number, seed: number, seconds = LASTS, at = SPOKEN, enough = Infinity) => {
+    const key = `${seed}:${seconds}:${at}`;
+    if (!starts.has(key)) starts.set(key, new Run(built, situation, seed, seconds).until(at));
     const one = starts.get(key)!.copy();
     if (speech) one.say(speech, obey);
     return one.until(seconds, enough).outcome();
@@ -42,14 +42,14 @@ export interface Found {
 }
 
 /** The whole search on one core. The website spreads the same steps over workers. */
-export function search(built: Built, situation: Situation) {
+export function search(built: Built, situation: Situation, at = SPOKEN) {
   const all = instructions(built.place, situation);
   const go = starter(built, situation);
-  const first = all.map((instruction) => ({ instruction, score: worst([go(speechFor(instruction), 0.5, 1, 110)]) }));
+  const first = all.map((instruction) => ({ instruction, score: worst([go(speechFor(instruction), 0.5, 1, at + 80, at)]) }));
   const short = shortlist(first);
   const checked = short.map(({ instruction }) => ({
     instruction,
-    score: worst([1, 2].flatMap((seed) => [FEW, MANY].map((obey) => go(speechFor(instruction), obey, seed)))),
+    score: worst([1, 2].flatMap((seed) => [FEW, MANY].map((obey) => go(speechFor(instruction), obey, seed, LASTS, at)))),
   }));
   return { first, checked: rank(checked), tried: all.length };
 }

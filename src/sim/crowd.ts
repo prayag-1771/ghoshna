@@ -177,6 +177,25 @@ export class Crowd {
     }
   }
 
+  /** Somebody standing near person i, picked at random, or -1. Call it right after `measure()`. */
+  nearby(i: number) {
+    const { gx, gy, first, order, cellOf } = this;
+    const c0 = cellOf[i] % gx;
+    const r0 = (cellOf[i] / gx) | 0;
+    const left = Math.max(0, c0 - 1);
+    const right = Math.min(gx - 1, c0 + 1);
+    let all = 0;
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(gy - 1, r0 + 1); r++) all += first[r * gx + right + 1] - first[r * gx + left];
+    let pick = Math.floor(this.roll() * all);
+    for (let r = Math.max(0, r0 - 1); r <= Math.min(gy - 1, r0 + 1); r++) {
+      const from = first[r * gx + left];
+      const here = first[r * gx + right + 1] - from;
+      if (pick < here) return order[from + pick] === i ? -1 : order[from + pick];
+      pick -= here;
+    }
+    return -1;
+  }
+
   step(dt: number) {
     this.sort();
     const { n, x, y, vx, vy, speed, size, goal, gx, gy, first, order, cellOf, sx, sy, nxs, nys, gaps, routes, ground } = this;

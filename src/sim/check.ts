@@ -2,7 +2,7 @@
 import { instructions, speechFor, type Instruction } from "./instructions.ts";
 import type { Place } from "./place.ts";
 import { pool } from "./pool.ts";
-import type { Outcome, Speech } from "./run.ts";
+import { SPOKEN, type Outcome, type Speech } from "./run.ts";
 import { FEW, MANY, rank, shortlist, worst, type Found, type Score } from "./search.ts";
 import { SITUATIONS } from "./situation.ts";
 
@@ -10,6 +10,8 @@ export interface Scene {
   place: Place;
   situation: string;
   blocked?: string[];
+  /** Second at which the announcement starts. */
+  at?: number;
 }
 
 export interface Checked {
@@ -50,7 +52,7 @@ export async function find(scene: Scene, tell: (tried: Tried) => void, speak: Sp
   const first: Found[] = [];
   await Promise.all(
     all.map(async (instruction) => {
-      const outcome = await pool().run({ ...scene, speech: speak(instruction), obey: 0.5, seed: 1, seconds: 110, record: 2 }, { signal });
+      const outcome = await pool().run({ ...scene, speech: speak(instruction), obey: 0.5, seed: 1, seconds: (scene.at ?? SPOKEN) + 80, record: 2 }, { signal });
       first.push({ instruction, score: worst([outcome]) });
       tell({ instruction, outcome });
     }),
