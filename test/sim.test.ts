@@ -5,6 +5,7 @@ import { flowThrough, measuredFlow, measuredSpeed, speedAt } from "../src/sim/la
 import { build, pandal, PANDAL } from "../src/sim/place.ts";
 import { run, Run, SPOKEN, type Speech } from "../src/sim/run.ts";
 import { SITUATIONS } from "../src/sim/situation.ts";
+import { pack, unpack } from "../src/lib/tape.ts";
 
 const near = (ours: number, measured: number, share: number) =>
   assert.ok(Math.abs(ours / measured - 1) < share, `ours ${ours.toFixed(2)}, measured ${measured.toFixed(2)}`);
@@ -53,4 +54,16 @@ test("in the rain, 'leave now' is far worse than silence, and stopping the lane 
 test("nobody is ever told to stay in a burning hall", () => {
   const ids = instructions(pandal(), SITUATIONS.fire).map((i) => i.id);
   assert.ok(ids.length > 10 && ids.every((id) => !id.includes("hall.stay") && !id.includes("passage.on")));
+});
+
+test("a run that is packed for the front page comes back as it was", () => {
+  const { recording: a } = run({ built: small, situation: rain, speech: stop, obey: 0.7, seed: 4, seconds: 60 }, 1);
+  const b = unpack(pack(a!).buffer);
+  assert.deepEqual([b.every, b.frames, b.people], [a!.every, a!.frames, a!.people]);
+  assert.deepEqual(b.mood, a!.mood);
+  for (let i = 0; i < a!.xy.length; i++) {
+    if (a!.xy[i] === 65535) assert.equal(b.xy[i], 65535);
+    else assert.ok(Math.abs(a!.xy[i] - b.xy[i]) <= 2.5, `${a!.xy[i]} became ${b.xy[i]}`);
+  }
+  for (let i = 0; i < a!.tight.length; i++) if (a!.xy[i * 2] !== 65535) assert.ok(a!.tight[i] - b.tight[i] < 4);
 });
