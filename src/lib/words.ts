@@ -47,19 +47,26 @@ export const spokenInAll = (instruction: Instruction, tongues: Tongue[], situati
 /** What to play, in order. A line without a recording is spoken by the server. */
 export const soundsOf = (spoken: Spoken[]) => spoken.flatMap(({ code, lines }) => lines.map((l) => l.file ?? (() => say(l.text, code))));
 
+/** Lines are played one after another. Each group follows the line that is meant for it, and is only a little moved by the rest. */
+function heardTogether(lines: ReadyLine[]): Speech["groups"] {
+  const all = lines.map((l) => ({ groups: l.groups, want: Object.values(LINES).find((i) => Object.values(i.in).includes(l))?.want ?? {} }));
+  return Object.fromEntries(
+    Object.keys(all[0].groups).map((area) => {
+      const meant = all.filter((l) => l.want[area]);
+      const heard = (meant.length ? meant : all).map((l) => l.groups[area]);
+      return [area, Object.fromEntries(Object.keys(heard[0]).map((o) => [o, heard.reduce((s, g) => s + (g[o] ?? 0), 0) / heard.length]))];
+    }),
+  );
+}
+
 /** An instruction as it will really be said: once in every language of this crowd. */
 export function speechOf(instruction: Instruction, tongues: Tongue[], situation: string): Speech | null {
   const plain = speechFor(instruction);
   if (!plain) return null;
   const spoken = tongues.map(({ code, share }) => ({ share, seconds: spokenIn(instruction, code, situation)?.seconds ?? instruction.parts.length * 5 }));
-  // What the first language makes people do, as measured, instead of the perfect case.
-  const measured = instruction.parts.map((p) => LINES[p.id]?.in[tongues[0]?.code]?.groups);
-  if (measured.every(Boolean)) {
-    plain.groups = {};
-    instruction.parts.forEach((part, k) => {
-      for (const area of Object.keys(part.groups)) plain.groups[area] = measured[k]![area] ?? part.groups[area];
-    });
-  }
+  // What these lines make people do in the first language, as measured, instead of the perfect case.
+  const first = tongues[0] && spokenIn(instruction, tongues[0].code, situation);
+  if (first) plain.groups = heardTogether(first.lines);
   return { ...plain, reach: HEARD, tongues: spoken.length ? spoken : undefined, seconds: spoken.reduce((s, t) => s + t.seconds, 0) || plain.seconds };
 }
 

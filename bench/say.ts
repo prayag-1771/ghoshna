@@ -2,7 +2,7 @@
 import { build, pandal } from "../src/sim/place.ts";
 import { run, type Speech } from "../src/sim/run.ts";
 import { SITUATIONS } from "../src/sim/situation.ts";
-const say = (groups: Speech["groups"], hurry = 0, extra = {}): Speech => ({ groups, hurry, seconds: 6, reach: 0.9, ...extra });
+const say = (groups: Speech["groups"], hurry = 0): Speech => ({ groups, hurry, seconds: 6, reach: 0.9 });
 const TRY: Record<string, Speech | null> = {
   nothing: null,
   "leave now": say({ hall: { out: 0.6, in: 0.4 }, passage: { back: 0.7, on: 0.1 } }, 1),
@@ -13,7 +13,6 @@ const TRY: Record<string, Speech | null> = {
   "hall out": say({ hall: { out: 1 } }),
   "lane stop + hall out": say({ hall: { out: 1 }, front: { stop: 1 }, tail: { stop: 1 } }),
   "lane stop + passage back": say({ passage: { back: 1 }, front: { stop: 1 }, tail: { stop: 1 } }),
-  "hall out in turn": say({ hall: { out: 1 } }, 0, { nearestFirst: true }),
 };
 const [what, ...names] = process.argv.slice(2); const built = build(pandal());
 for (const name of names) {

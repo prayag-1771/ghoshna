@@ -9,7 +9,6 @@ export interface Part {
   /** Short, for lists and for the search wall. */
   text: string;
   groups: Speech["groups"];
-  nearestFirst?: boolean;
 }
 
 export const PARTS: Record<string, Part[]> = {
@@ -21,7 +20,6 @@ export const PARTS: Record<string, Part[]> = {
   hall: [
     { id: "hall.stay", text: "Hall: stay where you are", groups: { hall: { stay: 1 } } },
     { id: "hall.out", text: "Hall: leave by the way out", groups: { hall: { out: 1 } } },
-    { id: "hall.outRowByRow", text: "Hall: leave, nearest to the way out first", groups: { hall: { out: 1 } }, nearestFirst: true },
   ],
   passage: [
     { id: "passage.on", text: "Way in: walk on into the hall", groups: { passage: { on: 1 } } },
@@ -65,6 +63,5 @@ export function speechFor({ parts }: Instruction, seconds = 5, reach = 0.9): Spe
     hurry: 0,
     seconds: seconds * parts.length,
     reach,
-    nearestFirst: parts.some((p) => p.nearestFirst),
   };
 }

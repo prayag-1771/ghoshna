@@ -30,8 +30,6 @@ export interface Speech {
   reach: number;
   /** Said once in each of these languages, in this order. `share` of the crowd understands it. */
   tongues?: { share: number; seconds: number }[];
-  /** Those nearest to the way out go first. */
-  nearestFirst?: boolean;
 }
 
 export interface Setup {
@@ -210,7 +208,7 @@ export class Run {
   /** Says something to the crowd, now. */
   say(speech: Speech, obey: number) {
     const { crowd } = this;
-    const { place, ground, routes } = this.built;
+    const { place } = this.built;
     const tongues = speech.tongues ?? [{ share: 1, seconds: speech.seconds }];
     this.speech = speech;
     this.obey = obey;
@@ -234,10 +232,6 @@ export class Run {
       const option = area.options.find((o) => (pick -= shares[o.id] ?? 0) < 0);
       if (!option) continue;
       wait += 0.5 + crowd.roll() * ((1 - speech.hurry) * 11 + 2);
-      if (speech.nearestFirst && option.goal) {
-        const at = Math.floor(crowd.y[i] / ground.cell) * ground.nx + Math.floor(crowd.x[i] / ground.cell);
-        wait += Math.max(0, routes[this.goal(option.goal)].far[at] - 45) * 2.2;
-      }
       this.decide(i, option, wait, speech.hurry, 2);
     }
   }
