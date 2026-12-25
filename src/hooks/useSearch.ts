@@ -43,7 +43,7 @@ export function useSearch(saved: SavedPlace, place: Place) {
           const best = await find(
             scene,
             () => setProgress({ situation, tried: ++tried, of }),
-            (i) => speechOf(i, saved.tongues),
+            (i) => speechOf(i, saved.tongues, situation),
             mine.signal,
           );
           const [before, after] = [total(silence), total(best.checked)];

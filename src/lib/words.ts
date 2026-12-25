@@ -3,8 +3,9 @@ import type { Checked } from "@/sim/check";
 import { speechFor, type Instruction } from "@/sim/instructions";
 import type { Place } from "@/sim/place";
 import type { Speech } from "@/sim/run";
-import { LINES, type ReadyLine } from "@/voice/lines";
+import { LINES, OPENERS, type ReadyLine } from "@/voice/lines";
 import type { Understood } from "@/voice/types";
+import { say } from "./ask";
 import { language, secondsFor } from "./languages";
 import type { Tongue } from "./places";
 
@@ -18,32 +19,52 @@ export function speechFrom(text: string, code: string, { groups, hurry }: Unders
   return { groups, hurry, seconds, reach: HEARD, tongues: [{ share, seconds }] };
 }
 
-/** The recorded lines that make up an instruction, in one language. Null if one is missing. */
-export function linesFor(instruction: Instruction, code: string): ReadyLine[] | null {
-  const lines = instruction.parts.map((p) => LINES[p.id]?.in[code]);
-  return lines.every((l) => l !== undefined) ? (lines as ReadyLine[]) : null;
+const PAUSE = 0.5; // seconds between two lines
+
+/** A whole announcement in one language: what is going on, then who should do what. */
+export interface Spoken {
+  code: string;
+  lines: ReadyLine[];
+  text: string;
+  seconds: number;
 }
 
-const pause = 0.6; // seconds between two lines
+/** In a fire the people inside come first. Otherwise the lane does, because it has to stop pushing. */
+const inOrder = ({ parts }: Instruction, situation: string) =>
+  situation === "fire" ? [...parts].sort((a, b) => Number(b.id.startsWith("hall.")) - Number(a.id.startsWith("hall."))) : parts;
+
+/** The ready lines that make up an announcement, in one language. Null if one of them is missing. */
+export function spokenIn(instruction: Instruction, code: string, situation: string, opener: string | undefined = OPENERS[situation]): Spoken | null {
+  const ids = [...(opener ? [opener] : []), ...inOrder(instruction, situation).map((p) => p.id)];
+  const lines = ids.flatMap((id) => LINES[id]?.in[code] ?? []);
+  if (!instruction.parts.length || lines.length < ids.length) return null;
+  return { code, lines, text: lines.map((l) => l.text).join(" "), seconds: lines.reduce((s, l) => s + l.seconds + PAUSE, 0) };
+}
+
+export const spokenInAll = (instruction: Instruction, tongues: Tongue[], situation: string, opener?: string) =>
+  tongues.flatMap((t) => spokenIn(instruction, t.code, situation, opener) ?? []);
+
+/** What to play, in order. A line without a recording is spoken by the server. */
+export const soundsOf = (spoken: Spoken[]) => spoken.flatMap(({ code, lines }) => lines.map((l) => l.file ?? (() => say(l.text, code))));
 
 /** An instruction as it will really be said: once in every language of this crowd. */
-export function speechOf(instruction: Instruction, tongues: Tongue[]): Speech | null {
+export function speechOf(instruction: Instruction, tongues: Tongue[], situation: string): Speech | null {
   const plain = speechFor(instruction);
   if (!plain) return null;
-  const spoken = tongues.flatMap(({ code, share }) => {
-    const lines = linesFor(instruction, code);
-    return [{ share, seconds: lines ? lines.reduce((s, l) => s + l.seconds + pause, 0) : instruction.parts.length * 5 }];
-  });
+  const spoken = tongues.map(({ code, share }) => ({ share, seconds: spokenIn(instruction, code, situation)?.seconds ?? instruction.parts.length * 5 }));
   // What the first language makes people do, as measured, instead of the perfect case.
-  const first = tongues.length ? linesFor(instruction, tongues[0].code) : null;
-  if (first) {
+  const measured = instruction.parts.map((p) => LINES[p.id]?.in[tongues[0]?.code]?.groups);
+  if (measured.every(Boolean)) {
     plain.groups = {};
     instruction.parts.forEach((part, k) => {
-      for (const area of Object.keys(part.groups)) plain.groups[area] = first[k].groups[area] ?? part.groups[area];
+      for (const area of Object.keys(part.groups)) plain.groups[area] = measured[k]![area] ?? part.groups[area];
     });
   }
   return { ...plain, reach: HEARD, tongues: spoken.length ? spoken : undefined, seconds: spoken.reduce((s, t) => s + t.seconds, 0) || plain.seconds };
 }
+
+/** The same in plain English, for the organiser. */
+export const meaning = (instruction: Instruction) => (instruction.parts.length ? `${instruction.parts.map((p) => p.text).join(". ")}.` : "Say nothing.");
 
 export const total = (c: Pick<Checked, "score">) => c.score.crushed + c.score.inside;
 

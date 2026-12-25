@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import { clock, number } from "@/lib/format";
 import { LANGUAGES, languageOf } from "@/lib/languages";
 import { useGround, type SavedPlace } from "@/lib/places";
-import { linesFor, reason, speechFrom, total, verdict } from "@/lib/words";
+import { meaning, reason, speechFrom, spokenIn, total, verdict } from "@/lib/words";
 import { check, type Checked } from "@/sim/check";
 import { HAPPENS, LASTS } from "@/sim/run";
 import { SITUATIONS } from "@/sim/situation";
@@ -81,7 +81,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
   };
 
   const tryIt = useCallback(
-    async (words: string, spokenIn: string) => {
+    async (words: string, language: string) => {
       const said = words.trim();
       if (!said) return setProblem("Say or type the announcement first.");
       work.current?.abort();
@@ -89,11 +89,11 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
       setProblem(null);
       setBusy("understanding");
       try {
-        const meaning = await understand(said, situation, place, mine.signal);
+        const taken = await understand(said, situation, place, mine.signal);
         setBusy("trying");
-        const checked = await check(scene, speechFrom(said, spokenIn, meaning, saved.tongues), mine.signal);
+        const checked = await check(scene, speechFrom(said, language, taken, saved.tongues), mine.signal);
         if (mine.signal.aborted) return;
-        setYours({ text: said, code: spokenIn, checked });
+        setYours({ text: said, code: language, checked });
         setView("yours");
         restart(Math.max(0, at - 6));
         stage.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -140,7 +140,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
   const subtitle = talking
     ? view === "yours"
       ? yours!.text
-      : (linesFor(best!.instruction, saved.tongues[0]?.code ?? "en-IN")?.map((l) => l.text).join(" ") ?? best!.instruction.parts.map((p) => p.text).join(". "))
+      : (spokenIn(best!.instruction, saved.tongues[0]?.code ?? "en-IN", situation)?.text ?? meaning(best!.instruction))
     : null;
 
   const lines: Line[] = [
@@ -329,7 +329,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
             )}
             {best && best.instruction.parts.length > 0 ? (
               <Card title="Say this instead" action={<Button look="outline" size="sm" onClick={() => setSearching(true)}>Search again</Button>}>
-                <SayThis key={best.instruction.id} instruction={best.instruction} tongues={saved.tongues} />
+                <SayThis key={best.instruction.id} instruction={best.instruction} tongues={saved.tongues} situation={situation} />
               </Card>
             ) : (
               <Card title="Find words that work here">

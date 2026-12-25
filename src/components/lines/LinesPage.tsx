@@ -10,7 +10,7 @@ import { number } from "@/lib/format";
 import { language } from "@/lib/languages";
 import { useGround, type SavedPlace } from "@/lib/places";
 import { instructionOf, slot, useReady, type Ready } from "@/lib/ready";
-import { linesFor } from "@/lib/words";
+import { meaning, soundsOf, spokenInAll } from "@/lib/words";
 import { SITUATIONS } from "@/sim/situation";
 
 /** One sheet of paper with what to say, for everything that can happen. */
@@ -100,29 +100,25 @@ function Line({ saved, line, sound, name, fire, onAgain }: { saved: SavedPlace; 
         </p>
       </div>
     );
-  const spoken = saved.tongues.flatMap((t) => {
-    const lines = linesFor(instruction, t.code);
-    return lines ? [{ code: t.code, lines }] : [];
-  });
-  const files = spoken.flatMap((s) => s.lines.map((l) => l.file));
-  const seconds = Math.round(spoken.reduce((s, t) => s + t.lines.reduce((a, l) => a + l.seconds + 0.5, 0), 0));
+  const spoken = spokenInAll(instruction, saved.tongues, name);
+  const seconds = Math.round(spoken.reduce((s, t) => s + t.seconds, 0));
   const on = sound.playing === name;
   return (
     <div>
       {spoken.length ? (
         <ul className="space-y-3">
-          {spoken.map(({ code, lines }, k) => (
+          {spoken.map(({ code, text }, k) => (
             <li key={code} lang={code.slice(0, 2)}>
-              <p className={cn("text-pretty", k ? "text-lg text-text-dim print:text-text" : "text-2xl leading-snug font-medium")}>{lines.map((l) => l.text).join(" ")}</p>
+              <p className={cn("text-pretty", k ? "text-lg text-text-dim print:text-text" : "text-2xl leading-snug font-medium")}>{text}</p>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-2xl leading-snug font-medium">{instruction.parts.map((p) => p.text).join(". ")}.</p>
+        <p className="text-2xl leading-snug font-medium">{meaning(instruction)}</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-        {files.length > 0 && (
-          <Button className="no-print" onClick={() => (on ? sound.stop() : sound.play(name, files).catch(() => {}))}>
+        {spoken.length > 0 && (
+          <Button className="no-print" onClick={() => (on ? sound.stop() : sound.play(name, soundsOf(spoken)).catch(() => {}))}>
             {on ? <Square className="size-4" fill="currentColor" /> : <Volume2 className="size-5" />}
             {on ? "Stop" : spoken.length > 1 ? `Play it in ${spoken.length} languages` : `Play it in ${language(spoken[0].code).name}`}
           </Button>

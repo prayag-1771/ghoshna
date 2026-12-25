@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { number } from "@/lib/format";
 import type { Tongue } from "@/lib/places";
 import { Wall, type Tile } from "@/lib/wall";
-import { speechOf, total } from "@/lib/words";
+import { meaning, speechOf, total } from "@/lib/words";
 import { find, type Checked, type Scene } from "@/sim/check";
 import { instructions, type Instruction } from "@/sim/instructions";
 import { LASTS, SPOKEN } from "@/sim/run";
@@ -60,9 +60,9 @@ export function SearchShow({
     if (!box.open) box.showModal();
     document.documentElement.style.overflow = "hidden";
     const stopped = new AbortController();
-    const speak = (instruction: Instruction) => speechOf(instruction, tongues);
+    const speak = (instruction: Instruction) => speechOf(instruction, tongues, scene.situation);
     const all = instructions(scene.place, SITUATIONS[scene.situation]);
-    const tiles = new Map<string, Tile>(all.map((i) => [i.id, { text: i.parts.map((p) => p.text).join(". ") || "Say nothing" }]));
+    const tiles = new Map<string, Tile>(all.map((i) => [i.id, { text: meaning(i) }]));
     const put = (at: { current: HTMLElement | null }, text: string) => {
       if (at.current && at.current.textContent !== text) at.current.textContent = text;
     };
@@ -202,7 +202,7 @@ function Answer({ scene, best, silence, tongues, onClose }: { scene: Scene; best
         </p>
         {helps && (
           <div className="mt-6 rounded-card border border-ink-600 bg-ink-950/60 p-5">
-            <SayThis instruction={instruction} tongues={tongues} dark />
+            <SayThis instruction={instruction} tongues={tongues} situation={scene.situation} dark />
           </div>
         )}
         <p className="mt-6 text-4xl leading-none font-semibold tabular-nums sm:text-5xl">
