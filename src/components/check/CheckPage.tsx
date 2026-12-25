@@ -335,8 +335,8 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
             ) : (
               <Card title="Find words that work here">
                 <p className="mb-4 text-text-dim">It tries every sensible instruction for the lane, the way in and the hall on this crowd, and keeps the one that holds up best.</p>
-                <Button disabled={!silence} onClick={() => setSearching(true)}>
-                  <Search className="size-4.5" /> Search
+                <Button onClick={() => setSearching(true)}>
+                  {searching && !silence ? <LoaderCircle className="size-4.5 animate-spin" /> : <Search className="size-4.5" />} Search
                 </Button>
               </Card>
             )}
