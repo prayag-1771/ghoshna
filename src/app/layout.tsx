@@ -5,9 +5,12 @@ import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://ghoshna.vercel.app"),
   title: { default: "Ghoshna: try the announcement before the crowd hears it", template: "%s · Ghoshna" },
   description:
     "Say your announcement to a simulated crowd in your own pandal first. See what a thousand people would do, and get words that keep them safe, in their languages.",
+  openGraph: { type: "website", siteName: "Ghoshna", locale: "en_IN" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#171611" };
