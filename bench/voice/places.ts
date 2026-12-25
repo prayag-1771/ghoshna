@@ -7,7 +7,7 @@ export const PANDAL: Place = {
   usual: { hall: 'stay', passage: 'on', front: 'push', tail: 'on' },
   listeners: [
     { id: 'hall', where: 'inside the pandal hall', doing: 'looking at the decorations', options: { stay: 'Stay where I am', out: 'Leave by the way out', in: 'Leave by the way I came in' } },
-    { id: 'passage', where: 'in the narrow way in, between the gate and the hall', doing: 'walking in slowly, with people behind me', options: { on: 'Keep going forward into the hall', stop: 'Stop where I am', back: 'Turn round and go back to the gate' } },
+    { id: 'passage', where: 'past the gate already, in the narrow way that leads into the hall', doing: 'walking in slowly, with people behind me', options: { on: 'Keep going forward into the hall', stop: 'Stop where I am', back: 'Turn round and go back to the gate' } },
     { id: 'front', where: 'in the lane at the gate', doing: 'waiting to go in', options: { push: 'Keep going in', stop: 'Stop where I am', back: 'Turn round and go back to the main road', past: 'Walk on past the gate' } },
     { id: 'tail', where: 'at the back of the line, near the main road', doing: 'waiting in the line', options: { on: 'Keep moving up with the line', stop: 'Stop where I am', back: 'Go back to the main road' } },
   ],
