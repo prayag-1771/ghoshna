@@ -1,6 +1,6 @@
 /** Keeps a place on this device, so that it opens and plays without the internet. public/sw.js serves what is kept. */
-import { LINES } from "@/voice/lines";
-import type { SavedPlace } from "./places";
+import { LINES } from "../voice/lines.ts";
+import type { SavedPlace } from "./places.ts";
 
 const NAME = "ghoshna";
 const BUILT = "/_next/static/";
@@ -10,8 +10,14 @@ const pagesOf = ({ id }: SavedPlace) => ["/places", ...["", "/lines", "/desk", "
 /** Every line in the languages of this place, because a blocked gate can call for any of them. */
 const recordingsOf = ({ tongues }: SavedPlace) => Object.values(LINES).flatMap((line) => tongues.flatMap((t) => line.in[t.code]?.file ?? []));
 
-/** The built files that a page, a script or a style sheet names. */
-const named = (text: string) => [...text.matchAll(/(?:static|\.\.)\/((?:chunks|media)\/[\w.~-]+\.(?:js|css|woff2|svg))/g)].map((m) => BUILT + m[1]);
+/**
+ * The built files that a page, a script or a style sheet names. Which folder they are in depends on the server.
+ * Style sheets name them starting from where they are themselves.
+ */
+export const named = (text: string, from: string) =>
+  [...text.matchAll(/(static|\.\.)(\/(?:[\w-]+\/)*(?:chunks|media)\/[\w.~-]+\.(?:js|css|woff2|svg))/g)].map(([, start, rest]) =>
+    start === "static" ? `/_next/static${rest}` : new URL(`..${rest}`, `http://here${from}`).pathname,
+  );
 
 async function get(path: string) {
   const answer = await fetch(path);
@@ -28,13 +34,16 @@ async function keepBuilt(cache: Cache, path: string, reached: Set<string>): Prom
     file = await get(path);
     await cache.put(path, file.clone());
   }
-  if (/\.(js|css)$/.test(path)) await Promise.all(named(await file.text()).map((p) => keepBuilt(cache, p, reached)));
+  if (/\.(js|css)$/.test(path)) await Promise.all(named(await file.text(), path).map((p) => keepBuilt(cache, p, reached)));
 }
 
 /** The page itself goes in last, so a page that is there has everything it needs. */
 async function keepPage(cache: Cache, path: string, reached: Set<string>) {
   const page = await get(path);
-  await Promise.all(named(await page.clone().text()).map((p) => keepBuilt(cache, p, reached)));
+  const files = named(await page.clone().text(), path);
+  // Better not kept than kept without its buttons working.
+  if (!files.length) throw new Error(`${path} names no files.`);
+  await Promise.all(files.map((p) => keepBuilt(cache, p, reached)));
   await cache.put(path, page);
 }
 

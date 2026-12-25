@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { named } from "../src/lib/keep.ts";
 import { languageOf } from "../src/lib/languages.ts";
 import { EXAMPLES, fromLink, linkTo } from "../src/lib/places.ts";
 import { instructionOf, type Sheet } from "../src/lib/ready.ts";
@@ -91,4 +92,14 @@ test("a place survives being sent as a link, and a broken link is not opened", (
   assert.equal(without("id", "kolkata"), null);
   assert.equal(without("mr-IN", "7"), null);
   assert.equal(without("mr-IN")?.tongues.length, 1);
+});
+
+test("every file a page needs is found, in whichever folder the server puts it", () => {
+  for (const folder of ["/_next/static", "/_next/static/immutable"]) {
+    const page = `<link href="${folder}/chunks/3m2y.css"/><script src="${folder}/chunks/0vs_ty4l-5.js?dpl=1"></script>`;
+    assert.deepEqual(named(page, "/places/kolkata"), [`${folder}/chunks/3m2y.css`, `${folder}/chunks/0vs_ty4l-5.js`]);
+    const script = `f("${folder.slice(7)}/chunks/turbopack-worker-17xj_5b1odm-9_.js")`;
+    assert.deepEqual(named(script, `${folder}/chunks/a.js`), [`${folder}/chunks/turbopack-worker-17xj_5b1odm-9_.js`]);
+    assert.deepEqual(named("src:url(../media/anek-latin.1x~a.woff2)", `${folder}/chunks/3m2y.css`), [`${folder}/media/anek-latin.1x~a.woff2`]);
+  }
 });
