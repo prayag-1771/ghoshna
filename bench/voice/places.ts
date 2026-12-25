@@ -1,4 +1,5 @@
 // Two places used for testing. `usual` is what each group is already doing, so "same" and that option lead to the same movement.
+import { pandal } from '../../src/sim/place.ts'
 import type { Listener } from '../../src/voice/types.ts'
 
 export interface Place { listeners: Listener[]; usual: Record<string, string> }
@@ -30,4 +31,10 @@ export const NOW = {
   smoke: 'There is smoke from a food stall next to the hall.',
   busy: 'It is a normal busy evening.',
   stairsFull: 'The stairs to the foot bridge are getting very full.',
+}
+
+/** The groups exactly as the simulation describes them, so that what is measured is what the page uses. */
+export const SHIPPED: Place = {
+  usual: { hall: 'stay', passage: 'on', front: 'on', tail: 'on' },
+  listeners: pandal().areas.map((a) => ({ id: a.id, where: a.where, doing: a.doing, options: Object.fromEntries(a.options.map((o) => [o.id, o.text])) })),
 }
