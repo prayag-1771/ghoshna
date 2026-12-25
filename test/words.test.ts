@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { languageOf } from "../src/lib/languages.ts";
 import { EXAMPLES } from "../src/lib/places.ts";
-import { instructionOf } from "../src/lib/ready.ts";
+import { instructionOf, type Sheet } from "../src/lib/ready.ts";
 import ready from "../src/lib/ready.json" with { type: "json" };
 import { meaning, speechFrom, speechOf, spokenIn, spokenInAll, verdict } from "../src/lib/words.ts";
 import type { Checked } from "../src/sim/check.ts";
@@ -59,11 +59,11 @@ test("a sentence typed in one language reaches only those who understand it", ()
 });
 
 test("the ready lines of the examples cover everything that can happen", () => {
-  const sheets = ready as Record<string, Record<string, { id: string; before: number; after: number }>>;
+  const sheets = ready as unknown as Record<string, Sheet>;
   for (const place of EXAMPLES)
     for (const situation of Object.keys(SITUATIONS))
       for (const gate of ["", " way-in", " way-out"]) {
-        const line = sheets[place.id]?.[situation + gate];
+        const line = sheets[place.id]?.lines[situation + gate];
         assert.ok(line, `${place.id} ${situation}${gate}`);
         assert.ok(line.after <= line.before);
         const known = instructions(pandal(place.sizes), SITUATIONS[situation]).map((i) => i.id);

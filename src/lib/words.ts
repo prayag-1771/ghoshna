@@ -2,6 +2,7 @@
 import type { Checked } from "../sim/check.ts";
 import { speechFor, type Instruction } from "../sim/instructions.ts";
 import type { Place } from "../sim/place.ts";
+import { FINE } from "../sim/room.ts";
 import type { Said, Speech } from "../sim/run.ts";
 import { LINES, OPENERS, type ReadyLine } from "../voice/lines.ts";
 import type { Understood } from "../voice/types.ts";
@@ -108,7 +109,7 @@ export function verdict(yours: Checked, silence: Checked): Verdict {
   const [mine, none] = [total(yours), total(silence)];
   const close = Math.max(8, none * 0.12);
   if (mine > none + close) return "worse";
-  if (mine <= 3) return "safe";
+  if (mine <= FINE) return "safe";
   return mine < none - close ? "better" : "same";
 }
 

@@ -4,6 +4,7 @@
  */
 import type { Tried } from "@/sim/check";
 import type { Place } from "@/sim/place";
+import { FINE } from "@/sim/room";
 import type { Recording } from "@/sim/run";
 
 export interface Tile {
@@ -19,7 +20,7 @@ const CELL = 0.36; // metres for every dot of a small picture
 const LOOP = 4.2; // seconds to replay a run
 const [GREEN, AMBER, RED] = ["#5fd0b5", "#f0a13a", "#ff6a45"];
 
-export const toneOf = (crushed: number) => (crushed <= 3 ? GREEN : crushed < 60 ? AMBER : RED);
+export const toneOf = (crushed: number) => (crushed <= FINE ? GREEN : crushed < 60 ? AMBER : RED);
 
 /** The ground as a small picture, turned the same way round as the 3D stage. */
 class Thumb {
@@ -195,7 +196,7 @@ export class Wall {
       const crushed = result ? result.outcome.crushed + result.outcome.inside : 0;
       if (result) {
         tried++;
-        if (crushed <= 3) safe++;
+        if (crushed <= FINE) safe++;
         if (tile.from! > this.spoken.at) this.spoken = { text: tile.text, at: tile.from! };
       }
       const faded = checking && !tile.short ? 0.28 : 1;
@@ -221,8 +222,8 @@ export class Wall {
         g.globalAlpha = opens * (o.still ? 0.6 : 0.55 + 0.2 * Math.sin(now * 2.4 - k * 0.5));
         g.drawImage(empty, x + (w - wide) / 2, y + 3, wide, high);
       }
-      if (result && (crushed <= 3 || tile.short || this.over === k)) {
-        g.strokeStyle = this.over === k ? "#f2f0eb" : tile.short && crushed > 3 ? AMBER : GREEN;
+      if (result && (crushed <= FINE || tile.short || this.over === k)) {
+        g.strokeStyle = this.over === k ? "#f2f0eb" : tile.short && crushed > FINE ? AMBER : GREEN;
         g.globalAlpha = opens * (tile.short ? 1 : 0.75 * faded);
         g.lineWidth = tile.short || this.over === k ? 2 : 1.25;
         g.beginPath();

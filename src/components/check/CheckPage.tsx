@@ -16,6 +16,7 @@ import { LANGUAGES, languageOf } from "@/lib/languages";
 import { useGround, type SavedPlace } from "@/lib/places";
 import { meaning, reason, speechFrom, spokenIn, total, verdict } from "@/lib/words";
 import { check, type Checked } from "@/sim/check";
+import { FINE } from "@/sim/room";
 import { HAPPENS, LASTS } from "@/sim/run";
 import { SITUATIONS } from "@/sim/situation";
 import { SayThis } from "./SayThis";
@@ -321,7 +322,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
             ) : (
               <Card title={silence ? `If nobody says anything, ${number(total(silence))} get caught in a crush` : "Working it out…"}>
                 <p className="text-text-dim">
-                  {silence && total(silence) <= 3
+                  {silence && total(silence) <= FINE
                     ? "This place copes on its own. Try your announcement anyway, because the wrong one can still do harm."
                     : "Try your announcement above, or let the search look for one that works here."}
                 </p>

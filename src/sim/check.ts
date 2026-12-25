@@ -2,6 +2,7 @@
 import { instructions, speechFor, type Instruction } from "./instructions.ts";
 import type { Place } from "./place.ts";
 import { pool } from "./pool.ts";
+import { roomIn } from "./room.ts";
 import { SPOKEN, type Outcome, type Speech } from "./run.ts";
 import { cost, FEW, MANY, shortlist, worst, type Found, type Score } from "./search.ts";
 import { SITUATIONS } from "./situation.ts";
@@ -85,15 +86,10 @@ export async function find(
   return { tried: all.length, instruction: best.instruction, checked: summary(best.speech, best.outcomes, shown) };
 }
 
-/** How many people can be here before somebody gets crushed, if nobody says anything. */
-export async function limit(scene: Scene, share: number[], signal?: AbortSignal) {
-  const { place } = scene;
-  return Promise.all(
-    share.map(async (part) => {
-      const crowd = place.crowd.map((c) => ({ ...c, count: Math.round(c.count * part) }));
-      const arrivals = place.arrivals.map((a) => ({ ...a, perMinute: a.perMinute * part }));
-      const outcome = await pool().run({ ...scene, place: { ...place, crowd, arrivals }, speech: null, obey: 1, seed: 1 }, { signal });
-      return { people: crowd.reduce((s, c) => s + c.count, 0), crushed: outcome.crushed };
-    }),
-  );
-}
+/** How full the place can be. `tell` is called after every run. */
+export const room = (place: Place, at: number, tell: () => void, signal?: AbortSignal) =>
+  roomIn(place, async (crowd, situation, seed) => {
+    const { crushed } = await pool().run({ place: crowd, situation, at, speech: null, obey: MANY, seed }, { signal });
+    tell();
+    return crushed;
+  });

@@ -1,8 +1,9 @@
 "use client";
 
-/** The announcement that works best for each thing that can happen, kept in this browser. */
+/** What has been worked out for a place: what to say when something happens, and how full it can be. Kept in this browser. */
 import { useSyncExternalStore } from "react";
 import { PARTS, type Instruction } from "../sim/instructions.ts";
+import type { Room } from "../sim/room.ts";
 import saved from "./ready.json" with { type: "json" };
 import type { SavedPlace } from "./places.ts";
 
@@ -18,8 +19,11 @@ export interface Ready {
 /** Ready lines are pressed as soon as something happens. */
 export const READY_AT = 10;
 
-type Sheet = Record<string, Ready>;
-const KEY = "ghoshna.ready";
+export interface Sheet {
+  lines: Record<string, Ready>;
+  room?: Room;
+}
+const KEY = "ghoshna.sheets";
 
 const ALL = Object.values(PARTS).flat();
 export const instructionOf = (id: string): Instruction => ({ id, parts: id ? id.split("+").flatMap((p) => ALL.find((a) => a.id === p) ?? []) : [] });
@@ -54,7 +58,7 @@ function read() {
   return cache.sheets;
 }
 
-const EMPTY: Sheet = {};
+const EMPTY: Sheet = { lines: {} };
 const shipped = saved as Record<string, Sheet>;
 
 export function useReady(place: SavedPlace): Sheet {
@@ -67,12 +71,14 @@ export function useReady(place: SavedPlace): Sheet {
     () => read()[name] ?? EMPTY,
     () => EMPTY,
   );
-  return { ...(place.example ? shipped[place.id] : undefined), ...mine };
+  const example = place.example ? shipped[place.id] : EMPTY;
+  return { lines: { ...example.lines, ...mine.lines }, room: mine.room ?? example.room };
 }
 
-export function keepReady(place: SavedPlace, where: string, ready: Ready) {
+export function keepReady(place: SavedPlace, { lines, room }: Partial<Sheet>) {
   const name = nameOf(place);
-  const sheets = { ...read(), [name]: { ...read()[name], [where]: ready } };
+  const old = read()[name] ?? EMPTY;
+  const sheets = { ...read(), [name]: { lines: { ...old.lines, ...lines }, room: room ?? old.room } };
   const raw = JSON.stringify(sheets);
   cache = { raw, sheets };
   try {

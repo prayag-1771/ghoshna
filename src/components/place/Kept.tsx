@@ -47,7 +47,7 @@ export function Kept({ place, advice, className }: { place: SavedPlace; advice?:
       {state === "kept" && (
         <span>
           Saved on this device: it opens and plays without the internet.
-          {advice && " Phones clear away what has not been opened for a week, so open it once on the day before."}
+          {advice && " Phones may clear away what has not been opened for a week, so open it once on the day before."}
         </span>
       )}
       {state === "failed" && (

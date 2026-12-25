@@ -8,10 +8,11 @@ import { Reading } from "@/components/home/Reading";
 import { Tried } from "@/components/home/Tried";
 import { ButtonLink } from "@/components/ui/Button";
 import shown from "@/lib/shown.json";
+import { FINE } from "@/sim/room";
 
 const results = shown.tried.map((t) => t[1] as number);
 const silence = shown.tried.find((t) => t[0] === "nothing")![1] as number;
-const safe = results.filter((n) => n <= 3).length;
+const safe = results.filter((n) => n <= FINE).length;
 const worse = results.filter((n) => n > silence).length;
 
 export default function Home() {

@@ -3,8 +3,11 @@ import { test } from "node:test";
 import { instructions, PARTS, speechFor } from "../src/sim/instructions.ts";
 import { flowThrough, measuredFlow, measuredSpeed, speedAt } from "../src/sim/lab.ts";
 import { build, pandal, PANDAL } from "../src/sim/place.ts";
+import { closeAt, FILLS, filled, peopleIn } from "../src/sim/room.ts";
 import { run, Run, SPOKEN, type Speech } from "../src/sim/run.ts";
 import { SITUATIONS } from "../src/sim/situation.ts";
+import ready from "../src/lib/ready.json" with { type: "json" };
+import { READY_AT } from "../src/lib/ready.ts";
 import { pack, unpack } from "../src/lib/tape.ts";
 
 const near = (ours: number, measured: number, share: number) =>
@@ -66,4 +69,21 @@ test("a run that is packed for the front page comes back as it was", () => {
     else assert.ok(Math.abs(a!.xy[i] - b.xy[i]) <= 2.5, `${a!.xy[i]} became ${b.xy[i]}`);
   }
   for (let i = 0; i < a!.tight.length; i++) if (a!.xy[i * 2] !== 65535) assert.ok(a!.tight[i] - b.tight[i] < 4);
+});
+
+test("the gate closes at the last crowd that comes through rain and a rumour, with every smaller one", () => {
+  const people = [100, 200, 300, 400];
+  assert.equal(closeAt({ people, rain: [0, 0, 2, 9], rumour: [0, 1, 50, 80] }), 1);
+  assert.equal(closeAt({ people, rain: [0, 0, 0, 0], rumour: [0, 8, 0, 0] }), 0);
+  assert.equal(closeAt({ people, rain: [0, 0, 0, 0], rumour: [0, 0, 0, 3] }), 3);
+  assert.equal(closeAt({ people, rain: [4, 0, 0, 0], rumour: [0, 0, 0, 0] }), -1);
+});
+
+test("the number on the sheet of the example is the one the simulation gives", () => {
+  const { room } = ready.kolkata;
+  const next = closeAt(room) + 1;
+  const place = filled(pandal(), FILLS[next]);
+  assert.equal(peopleIn(place), room.people[next]);
+  const caught = [1, 2].map((seed) => run({ built: build(place), situation: SITUATIONS.rumour, speech: null, obey: 0.7, seed, at: READY_AT }).crushed);
+  assert.equal(Math.max(...caught), room.rumour[next]);
 });

@@ -4,10 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { SavedPlace } from "@/lib/places";
 import { keepReady, READY_AT, slot } from "@/lib/ready";
 import { speechOf, total } from "@/lib/words";
-import { check, find } from "@/sim/check";
+import { check, find, room } from "@/sim/check";
 import { instructions } from "@/sim/instructions";
 import type { Place } from "@/sim/place";
+import { FILLS } from "@/sim/room";
 import { SITUATIONS } from "@/sim/situation";
+
+/** Asked for like a situation: how full the place can be. */
+export const ROOM = "room";
 
 export interface Progress {
   situation: string;
@@ -15,7 +19,7 @@ export interface Progress {
   of: number;
 }
 
-/** Works out ready lines in the background, one situation after another. */
+/** Works out a sheet in the background, one thing after another. */
 export function useSearch(saved: SavedPlace, place: Place) {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -35,6 +39,13 @@ export function useSearch(saved: SavedPlace, place: Place) {
       setProblem(null);
       try {
         for (const situation of situations) {
+          if (situation === ROOM) {
+            const of = FILLS.length * 4; // two situations, two random crowds
+            let tried = 0;
+            setProgress({ situation, tried, of });
+            keepReady(saved, { room: await room(place, READY_AT, () => setProgress({ situation, tried: ++tried, of }), mine.signal) });
+            continue;
+          }
           const scene = { place, situation, blocked, at: READY_AT };
           const of = instructions(place, SITUATIONS[situation]).length;
           let tried = 0;
@@ -48,7 +59,7 @@ export function useSearch(saved: SavedPlace, place: Place) {
           );
           const [before, after] = [total(silence), total(best.checked)];
           const helps = after < before;
-          keepReady(saved, slot(situation, blocked), { id: helps ? best.instruction.id : "", before, after: helps ? after : before, tried: best.tried });
+          keepReady(saved, { lines: { [slot(situation, blocked)]: { id: helps ? best.instruction.id : "", before, after: helps ? after : before, tried: best.tried } } });
         }
       } catch (error) {
         if ((error as Error).name !== "AbortError") setProblem("The search stopped because of a problem on this page. Please try again.");

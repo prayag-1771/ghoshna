@@ -12,6 +12,7 @@ import { Wall, type Tile } from "@/lib/wall";
 import { meaning, speechOf, total } from "@/lib/words";
 import { find, type Checked, type Scene } from "@/sim/check";
 import { instructions, type Instruction } from "@/sim/instructions";
+import { FINE } from "@/sim/room";
 import { LASTS, SPOKEN } from "@/sim/run";
 import { SITUATIONS } from "@/sim/situation";
 import { SayThis } from "./SayThis";
@@ -195,7 +196,7 @@ function Answer({ scene, best, silence, tongues, onClose }: { scene: Scene; best
         <h2 className="text-3xl font-semibold sm:text-5xl">{helps ? "Say this instead" : "Nothing beats staying quiet here"}</h2>
         <p className="mt-2 text-lg text-bone-dim">
           {helps
-            ? after <= 3
+            ? after <= FINE
               ? `The best of ${tried} announcements. Nobody gets caught in a crush, with few people listening or with many.`
               : `The best of ${tried} announcements, but not good enough on its own. Fewer people or a wider way in would do more.`
             : `${tried} announcements were tried, and none of them made this better.`}

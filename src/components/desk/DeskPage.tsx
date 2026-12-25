@@ -14,6 +14,7 @@ import { language } from "@/lib/languages";
 import { useGround, type SavedPlace } from "@/lib/places";
 import { instructionOf, slot, useReady } from "@/lib/ready";
 import { meaning, soundsOf, spokenInAll } from "@/lib/words";
+import { FINE } from "@/sim/room";
 import { SITUATIONS } from "@/sim/situation";
 import { Gates } from "./Gates";
 import { Log } from "./Log";
@@ -71,7 +72,7 @@ export function DeskPage({ place: saved }: { place: SavedPlace }) {
         <OwnWords saved={saved} place={place} situation={now?.situation ?? "full"} blocked={blocked} note={night.note} />
       </div>
       <div className="space-y-4 lg:sticky lg:top-22">
-        <Gates place={place} night={night} />
+        <Gates saved={saved} place={place} night={night} />
         <Log name={saved.name} night={night} />
       </div>
     </div>
@@ -99,7 +100,7 @@ function Happening({
   onOver: () => void;
 }) {
   const place = useGround(saved);
-  const ready = useReady(saved);
+  const { lines } = useReady(saved);
   const { progress, search } = useSearch(saved, place);
   const sound = useSound();
   const [rounds, setRounds] = useState(0);
@@ -116,8 +117,8 @@ function Happening({
   // If the rumour turns out to be true, everybody has to get out, as in a fire.
   const real = situation === "rumour" && truth === "true" ? "fire" : situation;
   const where = slot(real, blocked);
-  const exact = ready[where];
-  const line = exact ?? ready[slot(real)];
+  const exact = lines[where];
+  const line = exact ?? lines[slot(real)];
 
   // A blocked gate changes what works, so it is worked out again right away.
   const wanted = !exact && !progress ? where : null;
@@ -179,7 +180,7 @@ function Happening({
 
       {line && !line.id && (
         <p className="mt-6 text-2xl leading-snug">
-          {line.before <= 3 ? "Say nothing. The crowd copes on its own, and none of the announcements tried makes it safer." : "None of the announcements tried helps here. Stop letting people in, and send volunteers to the gate."}
+          {line.before <= FINE ? "Say nothing. The crowd copes on its own, and none of the announcements tried makes it safer." : "None of the announcements tried helps here. Stop letting people in, and send volunteers to the gate."}
         </p>
       )}
       {instruction && (

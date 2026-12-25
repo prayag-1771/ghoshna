@@ -2,6 +2,7 @@
 
 import { LoaderCircle, Mic, Square } from "lucide-react";
 import { useState } from "react";
+import { roughly } from "@/components/lines/CloseGate";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useMic } from "@/hooks/useMic";
@@ -9,7 +10,10 @@ import { report } from "@/lib/ask";
 import { cn } from "@/lib/cn";
 import type { GateState, useNight } from "@/lib/desk";
 import { metres } from "@/lib/format";
+import type { SavedPlace } from "@/lib/places";
+import { useReady } from "@/lib/ready";
 import type { Place } from "@/sim/place";
+import { closeAt } from "@/sim/room";
 
 const STATES: { value: GateState; label: string; on: string }[] = [
   { value: "open", label: "Open", on: "bg-after text-white" },
@@ -19,7 +23,9 @@ const STATES: { value: GateState; label: string; on: string }[] = [
 const SAID: Record<string, GateState> = { clear: "open", filling: "filling", blocked: "blocked" };
 
 /** Volunteers say what they see at the gates, and it changes what gets announced. */
-export function Gates({ place, night }: { place: Place; night: ReturnType<typeof useNight> }) {
+export function Gates({ saved, place, night }: { saved: SavedPlace; place: Place; night: ReturnType<typeof useNight> }) {
+  const { room } = useReady(saved);
+  const full = room && room.people[closeAt(room)];
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<{ text: string; ask?: { gate: string; state: GateState } } | null>(null);
   const nameOf = (id: string) => place.gates.find((g) => g.id === id)?.name ?? id;
@@ -47,7 +53,7 @@ export function Gates({ place, night }: { place: Place; night: ReturnType<typeof
   });
 
   return (
-    <Card title="The ways in and out">
+    <Card title="The ways in and out" note={full && `Stop letting people in at ${roughly(full)}, in the hall and the lane together.`}>
       <ul className="space-y-4">
         {place.gates.map((gate) => {
           const state = night.gates[gate.id] ?? "open";
