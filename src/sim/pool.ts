@@ -9,6 +9,7 @@ interface Waiting {
   signal?: AbortSignal;
   done: (outcome: Outcome) => void;
   failed: (error: Error) => void;
+  worker?: Worker;
 }
 
 export class Pool {
@@ -35,6 +36,16 @@ export class Pool {
       }
       this.feed();
     };
+    // The file could not be loaded, or this browser can't run it. Without this, whoever asked would wait for ever.
+    worker.onerror = () => {
+      this.all = this.all.filter((w) => w !== worker);
+      for (const [id, waiting] of this.busy) {
+        if (waiting.worker !== worker) continue;
+        this.busy.delete(id);
+        waiting.failed(new Error("The simulation could not start."));
+      }
+      this.feed();
+    };
     this.all.push(worker);
     return worker;
   }
@@ -47,6 +58,7 @@ export class Pool {
         continue;
       }
       const worker = this.free.pop() ?? this.start();
+      waiting.worker = worker;
       this.busy.set(waiting.id, waiting);
       worker.postMessage({ id: waiting.id, job: waiting.job });
     }

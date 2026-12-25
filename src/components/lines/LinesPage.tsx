@@ -2,6 +2,7 @@
 
 import { LoaderCircle, Printer, Square, Volume2 } from "lucide-react";
 import { ICONS, ORDER } from "@/components/check/Situations";
+import { Kept } from "@/components/place/Kept";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useSearch } from "@/hooks/useSearch";
 import { useSound } from "@/hooks/useSound";
@@ -29,9 +30,9 @@ export function LinesPage({ place: saved }: { place: SavedPlace }) {
             Ready lines <span className="hidden print:inline">for {saved.name}</span>
           </h2>
           <p className="mt-2 text-lg text-text-dim">
-            One announcement for everything that can happen, checked on your crowd. They are recorded, so they play without the internet too. Print the
-            sheet and keep it next to the microphone.
+            One announcement for everything that can happen, checked on your crowd. Print the sheet and keep it next to the microphone.
           </p>
+          <Kept place={saved} advice className="no-print mt-3" />
         </div>
         <div className="no-print flex flex-wrap gap-2">
           {progress ? (

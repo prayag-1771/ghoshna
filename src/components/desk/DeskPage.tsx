@@ -3,6 +3,7 @@
 import { ArrowLeft, Check, LoaderCircle, Square, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ICONS, ORDER } from "@/components/check/Situations";
+import { Kept } from "@/components/place/Kept";
 import { Button } from "@/components/ui/Button";
 import { useSearch } from "@/hooks/useSearch";
 import { useSound } from "@/hooks/useSound";
@@ -64,6 +65,7 @@ export function DeskPage({ place: saved }: { place: SavedPlace }) {
                 );
               })}
             </ul>
+            <Kept place={saved} className="mt-4" />
           </section>
         )}
         <OwnWords saved={saved} place={place} situation={now?.situation ?? "full"} blocked={blocked} note={night.note} />

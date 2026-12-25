@@ -3,17 +3,25 @@ import type { Place } from "../sim/place.ts";
 import { SITUATIONS } from "../sim/situation.ts";
 import type { Heard, Listener, Problem, Report, Understood } from "../voice/types.ts";
 
-async function ask<T>(path: string, init: RequestInit): Promise<T> {
-  let answer: Response;
+/** In a big crowd the network can be there but jammed, and then a request hangs instead of failing. Recordings take longer to send. */
+const patience = (body: RequestInit["body"]) => (typeof body === "string" ? 12_000 : 30_000);
+
+async function ask<T>(path: string, init: RequestInit, read: (answer: Response) => Promise<unknown> = (answer) => answer.json()): Promise<T> {
+  const wait = new AbortController();
+  const timer = setTimeout(() => wait.abort(), patience(init.body));
+  init.signal?.addEventListener("abort", () => wait.abort());
+  let problem: string;
   try {
-    answer = await fetch(path, { method: "POST", ...init });
+    const answer = await fetch(path, { method: "POST", ...init, signal: wait.signal });
+    if (answer.ok) return (await read(answer)) as T;
+    problem = ((await answer.json().catch(() => null)) as Problem | null)?.error ?? "The server did not answer. Please try again.";
   } catch (error) {
-    if ((error as Error).name === "AbortError") throw error;
-    throw new Error("There is no internet connection. The ready lines still work without it.");
+    if (init.signal?.aborted) throw error; // Something newer was asked.
+    problem = `${wait.signal.aborted ? "The internet is too slow here right now." : "There is no internet connection."} The ready lines still work without it.`;
+  } finally {
+    clearTimeout(timer);
   }
-  const body = (await answer.json().catch(() => null)) as T | Problem | null;
-  if (!answer.ok || !body) throw new Error((body as Problem | null)?.error ?? "The server did not answer. Please try again.");
-  return body as T;
+  throw new Error(problem);
 }
 
 const json = (body: unknown, signal?: AbortSignal): RequestInit => ({
@@ -49,7 +57,5 @@ export function report(what: string | Blob, gates: { id: string; name: string }[
 
 /** Any sentence as speech. Returns an address the browser can play. */
 export async function say(text: string, code: string) {
-  const answer = await fetch("/api/say", { method: "POST", ...json({ text, language: code }) }).catch(() => null);
-  if (!answer?.ok) throw new Error(((await answer?.json().catch(() => null)) as Problem | null)?.error ?? "There is no internet connection.");
-  return URL.createObjectURL(await answer.blob());
+  return URL.createObjectURL(await ask<Blob>("/api/say", json({ text, language: code }), (answer) => answer.blob()));
 }
