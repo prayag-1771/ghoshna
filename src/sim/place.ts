@@ -125,7 +125,7 @@ export function pandal(s: PandalSizes = PANDAL, name = "Pandal in a lane"): Plac
         id: "passage",
         name: "In the way in",
         rects: [gate],
-        where: "in the narrow way in, between the gate and the hall, with people in front of me and behind me",
+        where: "past the gate already, in the narrow way that leads into the hall",
         doing: "moving slowly towards the hall",
         options: [on, stop, { id: "back", text: "Turn round and go back out through the gate", goal: "road" }],
       },
