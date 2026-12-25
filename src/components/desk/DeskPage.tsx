@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Check, LoaderCircle, Square, Volume2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ICONS, ORDER } from "@/components/check/Situations";
 import { Button } from "@/components/ui/Button";
 import { useSearch } from "@/hooks/useSearch";
@@ -137,8 +137,15 @@ function Happening({
     sound.play("line", soundsOf(spoken), { times: 20, onRound: setRounds }).catch((e: Error) => setProblem(e.message));
   };
 
+  // The button that opened this can be far down a phone's screen, and the thing to press next is at the top.
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "start" });
+  }, []);
+
   return (
-    <section className="rounded-card bg-ink-900 p-5 text-bone sm:p-7">
+    <section ref={card} tabIndex={-1} aria-label={SITUATIONS[situation].name} className="scroll-mt-20 rounded-card bg-ink-900 p-5 text-bone outline-none sm:p-7">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <span className="grid size-13 place-items-center rounded-lg bg-amber text-ink-950"><Icon className="size-7" aria-hidden /></span>
         <h2 className="text-3xl font-semibold">{SITUATIONS[situation].name}</h2>
@@ -175,15 +182,6 @@ function Happening({
       )}
       {instruction && (
         <>
-          <div className="mt-6 space-y-4">
-            {spoken.length ? (
-              spoken.map(({ code, text }, k) => (
-                <p key={code} lang={code.slice(0, 2)} className={cn("text-pretty", k ? "text-xl text-bone-dim" : "text-3xl leading-snug font-medium sm:text-4xl sm:leading-snug")}>{text}</p>
-              ))
-            ) : (
-              <p className="text-3xl leading-snug font-medium">{meaning(instruction)}</p>
-            )}
-          </div>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
             {spoken.length > 0 && (
               <Button look="accent" size="lg" onClick={play} className="h-18 px-9 text-2xl max-sm:w-full">
@@ -205,6 +203,15 @@ function Happening({
               Words alone are not enough here. Stop letting people in, {blocked.length ? "clear the blocked way" : "open every way out"}, and call the police and the fire service.
             </p>
           )}
+          <div className="mt-6 space-y-4">
+            {spoken.length ? (
+              spoken.map(({ code, text }, k) => (
+                <p key={code} lang={code.slice(0, 2)} className={cn("text-pretty", k ? "text-xl text-bone-dim" : "text-3xl leading-snug font-medium sm:text-4xl sm:leading-snug")}>{text}</p>
+              ))
+            ) : (
+              <p className="text-3xl leading-snug font-medium">{meaning(instruction)}</p>
+            )}
+          </div>
           <p className="mt-5 border-t border-ink-700 pt-4 text-bone-dim">
             {number(line.before)} → {number(line.after)} people {real === "fire" ? "caught in a crush or still inside" : "caught in a crush"}, tried on your crowd
             {exact && blocked.length ? ` with the ${blocked.map((b) => place.gates.find((g) => g.id === b)!.name.toLowerCase()).join(" and the ")} blocked` : ""}.
