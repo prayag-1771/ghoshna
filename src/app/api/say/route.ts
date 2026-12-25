@@ -8,7 +8,7 @@ export function POST(request: Request) {
     const text = readText(body.text)
     // A ready line is already recorded: send the browser to the file. It costs nothing.
     const ready = readyLine(text)
-    if (ready) return new Response(null, { status: 303, headers: { location: ready.file } })
+    if (ready?.file) return new Response(null, { status: 303, headers: { location: ready.file } })
     const language = typeof body.language === 'string' ? body.language : ''
     if (!VOICES[language]) throw new Refusal(400, 'Please choose one of the eleven languages to speak in.')
     if (text.length > 320) throw new Refusal(413, 'That is too long to speak at once. Please keep it to two or three sentences.')

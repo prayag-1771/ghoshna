@@ -1,5 +1,5 @@
 // The organiser's voice as text. Saaras recognises the language by itself.
-import { LIMITS, Refusal } from './guard.ts'
+import { LIMITS, PRICE, Refusal } from './guard.ts'
 import { transcribe } from './sarvam.ts'
 import type { Heard } from './types.ts'
 
@@ -31,6 +31,9 @@ export function checkAudio(audio: Uint8Array<ArrayBuffer>) {
   if (audio.byteLength > LIMITS.audioBytes) throw new Refusal(413, 'That recording is too long. Please keep it under 30 seconds.')
   return audio
 }
+
+/** What listening to this will cost at most, in paise. Browsers send about 4,000 bytes for a second of speech, or more. */
+export const priceOf = (audio: Uint8Array) => PRICE.hearSecond * Math.min(LIMITS.audioSeconds, Math.max(2, audio.byteLength / 4000))
 
 export async function hear(audio: Uint8Array<ArrayBuffer>, type: string, language?: string): Promise<Heard> {
   const start = performance.now()

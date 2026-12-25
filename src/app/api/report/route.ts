@@ -1,6 +1,6 @@
 // Two ways in: JSON {text, gates}, or a form with `audio` (the recording) and `gates` (JSON text).
 import { allow, answer, PRICE, readJson, readText, Refusal } from '../../../voice/guard.ts'
-import { audioType, checkAudio, hear } from '../../../voice/hear.ts'
+import { audioType, checkAudio, hear, priceOf } from '../../../voice/hear.ts'
 import { report, type GateName } from '../../../voice/report.ts'
 
 function readGates(value: unknown): GateName[] {
@@ -28,7 +28,7 @@ export function POST(request: Request) {
     const gates = readGates(form!.get('gates'))
     const type = audioType(audio.type)
     const bytes = checkAudio(new Uint8Array(await audio.arrayBuffer()))
-    allow(request, PRICE.hearSecond * 6 + PRICE.understand)
+    allow(request, priceOf(bytes) + PRICE.understand)
     const heard = await hear(bytes, type)
     return Response.json(await report(heard.text, gates, heard))
   })

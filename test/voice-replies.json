@@ -1,0 +1,111 @@
+{
+ "understand": {
+  "model": "sarvam-prism",
+  "answers": {
+   "hall": {
+    "type": "choice",
+    "choice": "same",
+    "confidence": 0.5932521820068359,
+    "probabilities": {
+     "stay": 0.24094635248184204,
+     "out": 0.04207707196474075,
+     "in": 0.022037463262677193,
+     "same": 0.694939136505127
+    }
+   },
+   "passage": {
+    "type": "choice",
+    "choice": "same",
+    "confidence": 0.46498409907023114,
+    "probabilities": {
+     "on": 0.1834930032491684,
+     "stop": 0.0836874395608902,
+     "back": 0.13408154249191284,
+     "same": 0.5987380743026733
+    }
+   },
+   "front": {
+    "type": "choice",
+    "choice": "same",
+    "confidence": 0.7263677418231964,
+    "probabilities": {
+     "on": 0.024931663647294044,
+     "stop": 0.12711577117443085,
+     "back": 0.035672109574079514,
+     "past": 0.03118625283241272,
+     "same": 0.7810941934585571
+    }
+   },
+   "tail": {
+    "type": "choice",
+    "choice": "back",
+    "confidence": 0.9167885780334473,
+    "probabilities": {
+     "on": 0.019297054037451744,
+     "stop": 0.02783135697245598,
+     "back": 0.9375914335250854,
+     "same": 0.015280141495168209
+    }
+   },
+   "hurry": {
+    "type": "score",
+    "score": 0.6341463588178158,
+    "confidence": 0.6829268205910921,
+    "legend": {
+     "0": "Nobody hurries: the announcement is calm, or asks people to stay, stop or wait",
+     "1": "People walk at a normal pace",
+     "2": "People walk fast",
+     "3": "People hurry and push past each other",
+     "4": "People run for their lives"
+    },
+    "probabilities": {
+     "0": 0.5346106886863708,
+     "1": 0.367632657289505,
+     "2": 0.03522671014070511,
+     "3": 0.05405966192483902,
+     "4": 0.008470323868095875
+    }
+   }
+  },
+  "usage": {
+   "input_tokens": 1395,
+   "output_tokens": 0
+  }
+ },
+ "hear": {
+  "language_code": "hi-IN",
+  "language_probability": 1,
+  "request_id": "20261225_dbb4761c-2a61-4be4-af9f-198b55744115",
+  "transcript": "लाइन में सबसे आखिर में खड़े लोग वापस मुख्य सड़क पर चले जाएं।"
+ },
+ "report": {
+  "model": "sarvam-prism",
+  "answers": {
+   "gate": {
+    "type": "choice",
+    "choice": "way-out",
+    "confidence": 0.9397802948951721,
+    "probabilities": {
+     "way-in": 0.017480023205280304,
+     "way-out": 0.9598535299301147,
+     "none": 0.022666437551379204
+    }
+   },
+   "state": {
+    "type": "choice",
+    "choice": "blocked",
+    "confidence": 0.8895970980326334,
+    "probabilities": {
+     "blocked": 0.9171978235244751,
+     "filling": 0.019389376044273376,
+     "clear": 0.044553034007549286,
+     "none": 0.018859760835766792
+    }
+   }
+  },
+  "usage": {
+   "input_tokens": 220,
+   "output_tokens": 0
+  }
+ }
+}
