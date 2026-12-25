@@ -394,6 +394,7 @@ export class CrowdScene {
     for (const s of place.loudspeakers) {
       const horn = loudspeaker(Math.PI);
       horn.position.set(s.x, 0, s.y);
+      horn.scale.setScalar(1.2);
       this.world.add(horn);
       for (let k = 0; k < 3; k++) {
         const ring = new THREE.Mesh(
@@ -466,7 +467,7 @@ export class CrowdScene {
     const corners = place.open.flatMap(({ x0, y0, x1, y1 }) => [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => new THREE.Vector3(x, 1.2, y)));
     corners.push(new THREE.Vector3(hall.x0, 5.4, hall.y1), new THREE.Vector3(hall.x1, 5.4, hall.y1));
     // On a tall screen the lane runs away from you, on a wide one across it.
-    const turn = w / h < 1.15 ? 0.95 : 0.3;
+    const turn = w / h < 1.15 ? 0.95 : w / h < 1.9 ? 0.3 : 0.15;
     const dir = new THREE.Vector3(-Math.sin(turn), w / h < 1.15 ? 1.25 : 1.02, -Math.cos(turn)).normalize();
     const target = new THREE.Vector3(place.w / 2, 0, place.h / 2);
     camera.aspect = w / h;

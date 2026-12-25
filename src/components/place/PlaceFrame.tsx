@@ -5,9 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
-import { metres, number } from "@/lib/format";
 import { usePlace, type SavedPlace } from "@/lib/places";
-import { languageNames } from "@/lib/words";
 
 const TABS = [
   { path: "", label: "Check your words" },
@@ -29,18 +27,12 @@ export function PlaceFrame({ id, children }: { id: string; children: (place: Sav
         <ButtonLink href="/places" className="mt-6">See the places</ButtonLink>
       </div>
     );
-  const { sizes: s } = place;
   return (
     <>
       <div className="no-print border-b border-ink-700 bg-ink-900 text-bone">
-        <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="text-2xl font-semibold sm:text-3xl">{place.name}</h1>
-            <p className="text-bone-dim">
-              {number(s.inside + s.waiting)} people. Way in {metres(s.gate)}, way out {metres(s.exit)}. {languageNames(place.tongues)}.
-            </p>
-          </div>
-          <nav aria-label="This place" className="-mx-4 mt-2 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <div className="mx-auto flex max-w-7xl flex-col gap-x-8 px-4 max-lg:pt-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <h1 className="min-w-0 text-2xl font-semibold lg:truncate">{place.name}</h1>
+          <nav aria-label="This place" className="-mx-4 flex shrink-0 gap-1 overflow-x-auto px-4 [scrollbar-width:none] max-lg:mt-1 sm:mx-0 sm:px-0">
             {TABS.map(({ path: to, label }) => {
               const href = `/places/${id}${to}`;
               const on = path === href;
@@ -50,7 +42,7 @@ export function PlaceFrame({ id, children }: { id: string; children: (place: Sav
                   href={href}
                   aria-current={on ? "page" : undefined}
                   className={cn(
-                    "flex h-12 items-center border-b-2 px-3 whitespace-nowrap transition-colors sm:px-4",
+                    "flex h-13 items-center border-b-2 px-3 whitespace-nowrap transition-colors sm:px-4",
                     on ? "border-amber text-bone" : "border-transparent text-bone-dim hover:text-bone",
                   )}
                 >

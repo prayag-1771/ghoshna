@@ -152,7 +152,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
   return (
     <>
       <section className="graph-dark text-bone">
-        <div className="mx-auto max-w-7xl px-4 pt-5 pb-6 sm:px-6">
+        <div className="mx-auto max-w-7xl px-4 pt-4 pb-5 sm:px-6">
           <Situations
             value={situation}
             onChange={(id) => {
@@ -162,7 +162,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
           />
 
           <form
-            className="mt-4"
+            className="mt-3"
             onSubmit={(e) => {
               e.preventDefault();
               void tryIt(text, written);
@@ -175,7 +175,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
                   id="words"
                   rows={1}
                   value={mic.state === "on" ? "" : text}
-                  placeholder={mic.state === "on" ? "Listening… press the button when you are done" : busy === "hearing" ? "Writing down what you said…" : "Type it, or hold it up to the microphone, in any Indian language"}
+                  placeholder={mic.state === "on" ? "Listening… press the button when you are done" : busy === "hearing" ? "Writing down what you said…" : "Type it, or press the microphone and say it, in any Indian language"}
                   maxLength={600}
                   onChange={(e) => {
                     setText(e.target.value);
@@ -251,7 +251,8 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
             </div>
           </form>
 
-          <div ref={stage} className="relative mt-5 scroll-mt-20">
+          <div ref={stage} className="mt-4 scroll-mt-20 scroll-mb-4">
+          <div className="relative">
             <div className="z-10 mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:absolute sm:inset-x-4 sm:top-4 sm:mb-0">
               <Segmented
                 dark
@@ -276,7 +277,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
               orbit
               insetTop={58}
               insetBottom={20}
-              className="h-[380px] rounded-card border border-ink-700 bg-ink-950/40 sm:h-[460px] lg:h-[min(58svh,600px)]"
+              className="h-[380px] rounded-card border border-ink-700 bg-ink-950/40 sm:h-[460px] lg:h-[max(360px,min(100svh-27.5rem,620px))]"
             />
             {!current && (
               <p className="pointer-events-none absolute inset-x-0 bottom-5 text-center text-bone-dim">
@@ -291,7 +292,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
             )}
           </div>
 
-          <div className="mt-4 grid items-center gap-x-8 gap-y-3 md:grid-cols-[auto_1fr_auto]">
+          <div className="mt-3 grid items-center gap-x-8 gap-y-3 md:grid-cols-[auto_1fr_auto]">
             <button
               type="button"
               onClick={play.toggle}
@@ -307,6 +308,7 @@ export function CheckPage({ place: saved }: { place: SavedPlace }) {
               <Reading label="Too tight right now" value={number(now)} hot={now > 20} />
               <Reading label="Caught in a crush" value={number(crushed)} hot={crushed > 3} />
             </dl>
+          </div>
           </div>
         </div>
       </section>

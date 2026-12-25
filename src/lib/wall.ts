@@ -27,8 +27,8 @@ class Thumb {
   readonly h: number;
   private readonly ground: Uint8ClampedArray;
   private readonly picture: ImageData;
-  readonly canvas: OffscreenCanvas | HTMLCanvasElement;
-  private readonly g: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+  readonly canvas: HTMLCanvasElement;
+  private readonly g: CanvasRenderingContext2D;
 
   constructor(place: Place) {
     this.w = Math.ceil(place.w / CELL);
@@ -60,8 +60,12 @@ class Thumb {
   }
 
   /** Everybody at one moment, with the tight ones last so that they stay visible. */
-  draw(r: Recording, seconds: number) {
+  draw(r: Recording | null, seconds = 0) {
     this.picture.data.set(this.ground);
+    if (!r) {
+      this.g.putImageData(this.picture, 0, 0);
+      return this.canvas;
+    }
     const at = Math.min(r.frames - 1.001, Math.max(0, seconds / r.every));
     const f = Math.floor(at);
     const u = at - f;
@@ -101,6 +105,7 @@ export class Wall {
   private readonly o: WallOptions;
   private readonly g: CanvasRenderingContext2D;
   private readonly thumb: Thumb;
+  private readonly empty: CanvasImageSource;
   private readonly watcher: ResizeObserver;
   private request = 0;
   private start = 0;
@@ -113,6 +118,7 @@ export class Wall {
     this.o = options;
     this.g = options.canvas.getContext("2d")!;
     this.thumb = new Thumb(options.place);
+    this.empty = new Thumb(options.place).draw(null);
     this.watcher = new ResizeObserver(() => this.resize());
     this.watcher.observe(options.canvas);
     this.resize();
@@ -175,6 +181,7 @@ export class Wall {
     let safe = 0;
     g.imageSmoothingEnabled = true;
     g.textAlign = "left";
+    const empty = this.empty;
     o.tiles.forEach((tile, k) => {
       const x = grid.left + (k % grid.cols) * grid.w + 6;
       const y = grid.top + Math.floor(k / grid.cols) * grid.h;
@@ -198,22 +205,21 @@ export class Wall {
       g.roundRect(x, y, w, h, 7);
       g.fill();
       const recording = result?.outcome.recording;
+      const wide = thumb.w * grid.scale;
+      const high = thumb.h * grid.scale;
       if (recording) {
         const seconds = recording.every * (recording.frames - 1);
         // Straight to the end for people who ask for less motion.
-        const at = o.still ? seconds : Math.min(1, ((age % (LOOP + 1.2)) / LOOP)) * seconds;
-        const wide = thumb.w * grid.scale;
-        const high = thumb.h * grid.scale;
+        const at = o.still ? seconds : Math.min(1, (age % (LOOP + 1.2)) / LOOP) * seconds;
         g.drawImage(thumb.draw(recording, at), x + (w - wide) / 2, y + 3, wide, high);
         const shown = Math.round(crushed * ease(age / 1.1));
         g.fillStyle = toneOf(shown);
         g.font = `600 ${Math.min(24, Math.max(15, h * 0.2))}px "Anek Latin Variable", system-ui, sans-serif`;
         g.fillText(String(shown), x + 8, y + h - 7);
-      } else if (!o.still) {
-        g.fillStyle = `rgb(174 168 151 / ${0.1 + 0.07 * Math.sin(now * 3 + k)})`;
-        g.beginPath();
-        g.roundRect(x + 8, y + h - 20, 26, 10, 5);
-        g.fill();
+      } else {
+        // Still waiting for its turn: the empty ground, breathing a little.
+        g.globalAlpha = opens * (o.still ? 0.6 : 0.55 + 0.2 * Math.sin(now * 2.4 - k * 0.5));
+        g.drawImage(empty, x + (w - wide) / 2, y + 3, wide, high);
       }
       if (result && (crushed <= 3 || tile.short || this.over === k)) {
         g.strokeStyle = this.over === k ? "#f2f0eb" : tile.short && crushed > 3 ? AMBER : GREEN;

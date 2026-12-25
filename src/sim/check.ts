@@ -3,7 +3,7 @@ import { instructions, speechFor, type Instruction } from "./instructions.ts";
 import type { Place } from "./place.ts";
 import { pool } from "./pool.ts";
 import { SPOKEN, type Outcome, type Speech } from "./run.ts";
-import { FEW, MANY, rank, shortlist, worst, type Found, type Score } from "./search.ts";
+import { cost, FEW, MANY, shortlist, worst, type Found, type Score } from "./search.ts";
 import { SITUATIONS } from "./situation.ts";
 
 export interface Scene {
@@ -25,18 +25,22 @@ export interface Checked {
 
 const SEEDS = [1, 2];
 
-/** Four runs: few and many people listen, twice each. The worst one counts. */
+/** Few and many people listen, twice each. Silence sounds the same to everyone. */
+const ways = (speech: Speech | null) => SEEDS.flatMap((seed) => (speech ? [FEW, MANY] : [MANY]).map((obey) => ({ seed, obey })));
+
+/** Runs all of them. The worst one counts, and that is the one that gets shown. */
 export async function check(scene: Scene, speech: Speech | null, signal?: AbortSignal): Promise<Checked> {
-  const ways = SEEDS.flatMap((seed) => (speech ? [FEW, MANY] : [MANY]).map((obey) => ({ seed, obey })));
-  const outcomes = await Promise.all(ways.map((way) => pool().run({ ...scene, speech, ...way, record: 0.5 }, { first: true, signal })));
-  const each = outcomes.map((o) => o.crushed + o.inside);
-  return {
-    speech,
-    score: worst(outcomes),
-    range: [Math.min(...outcomes.map((o) => o.crushed)), Math.max(...outcomes.map((o) => o.crushed))],
-    shown: outcomes[each.indexOf(Math.max(...each))],
-  };
+  const outcomes = await Promise.all(ways(speech).map((way) => pool().run({ ...scene, speech, ...way, record: 0.5 }, { first: true, signal })));
+  return summary(speech, outcomes);
 }
+
+const toll = (o: Outcome) => o.crushed + o.inside;
+const summary = (speech: Speech | null, outcomes: Outcome[], shown = outcomes.reduce((a, b) => (toll(b) > toll(a) ? b : a))): Checked => ({
+  speech,
+  score: worst(outcomes),
+  range: [Math.min(...outcomes.map((o) => o.crushed)), Math.max(...outcomes.map((o) => o.crushed))],
+  shown,
+});
 
 export interface Tried {
   instruction: Instruction;
@@ -64,17 +68,21 @@ export async function find(
       tell({ instruction, outcome });
     }),
   );
-  const short = shortlist(first);
+  // Silence has been checked before the search begins.
+  const short = shortlist(first).filter((f) => f.instruction.parts.length);
   onShort?.(short);
   const checked = await Promise.all(
     short.map(async ({ instruction }) => {
-      const outcomes = await Promise.all(
-        SEEDS.flatMap((seed) => [FEW, MANY].map((obey) => pool().run({ ...scene, speech: speak(instruction), obey, seed }, { signal }))),
-      );
-      return { instruction, score: worst(outcomes) };
+      const speech = speak(instruction);
+      const outcomes = await Promise.all(ways(speech).map((way) => pool().run({ ...scene, speech, ...way }, { signal })));
+      return { instruction, speech, outcomes, score: worst(outcomes) };
     }),
   );
-  return { tried: all.length, first, checked: rank(checked) };
+  const best = checked.sort((a, b) => cost(a.score, a.instruction.parts.length) - cost(b.score, b.instruction.parts.length))[0];
+  // The same run once more, recorded this time.
+  const at = best.outcomes.reduce((most, o, k) => (toll(o) > toll(best.outcomes[most]) ? k : most), 0);
+  const shown = await pool().run({ ...scene, speech: best.speech, ...ways(best.speech)[at], record: 0.5 }, { first: true, signal });
+  return { tried: all.length, instruction: best.instruction, checked: summary(best.speech, best.outcomes, shown) };
 }
 
 /** How many people can be here before somebody gets crushed, if nobody says anything. */

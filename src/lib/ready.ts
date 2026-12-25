@@ -1,0 +1,84 @@
+"use client";
+
+/** The announcement that works best for each thing that can happen, kept in this browser. */
+import { useSyncExternalStore } from "react";
+import { PARTS, type Instruction } from "@/sim/instructions";
+import saved from "./ready.json";
+import type { SavedPlace } from "./places";
+
+export interface Ready {
+  /** Ids of its parts, joined with a plus. */
+  id: string;
+  /** People caught in a crush or left inside, saying nothing and saying this. */
+  before: number;
+  after: number;
+  tried: number;
+}
+
+/** Ready lines are pressed as soon as something happens. */
+export const READY_AT = 10;
+
+type Sheet = Record<string, Ready>;
+const KEY = "ghoshna.ready";
+
+const ALL = Object.values(PARTS).flat();
+export const instructionOf = (id: string): Instruction => ({ id, parts: id ? id.split("+").flatMap((p) => ALL.find((a) => a.id === p) ?? []) : [] });
+
+/** Results belong to one set of measurements. New measurements need new results. */
+const nameOf = (place: SavedPlace) => {
+  const text = JSON.stringify([place.sizes, place.tongues]);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 33) ^ text.charCodeAt(i)) >>> 0;
+  return `${place.id}.${hash.toString(36)}`;
+};
+export const slot = (situation: string, blocked: string[] = []) => [situation, ...[...blocked].sort()].join(" ");
+
+const listeners = new Set<() => void>();
+let cache: { raw: string | null; sheets: Record<string, Sheet> } = { raw: null, sheets: {} };
+
+function read() {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    // No storage in this window. Results last as long as the page.
+    return cache.sheets;
+  }
+  if (raw !== cache.raw) {
+    try {
+      cache = { raw, sheets: JSON.parse(raw ?? "{}") ?? {} };
+    } catch {
+      cache = { raw, sheets: {} };
+    }
+  }
+  return cache.sheets;
+}
+
+const EMPTY: Sheet = {};
+const shipped = saved as Record<string, Sheet>;
+
+export function useReady(place: SavedPlace): Sheet {
+  const name = nameOf(place);
+  const mine = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => read()[name] ?? EMPTY,
+    () => EMPTY,
+  );
+  return { ...(place.example ? shipped[place.id] : undefined), ...mine };
+}
+
+export function keepReady(place: SavedPlace, where: string, ready: Ready) {
+  const name = nameOf(place);
+  const sheets = { ...read(), [name]: { ...read()[name], [where]: ready } };
+  const raw = JSON.stringify(sheets);
+  cache = { raw, sheets };
+  try {
+    localStorage.setItem(KEY, raw);
+  } catch {
+    // Kept for as long as the page is open.
+  }
+  listeners.forEach((l) => l());
+}

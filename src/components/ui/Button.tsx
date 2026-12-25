@@ -12,6 +12,7 @@ const looks = {
   accent: "bg-before-lit text-ink-950 hover:bg-[#f07b4d]",
   outline: "border border-rule bg-card text-text hover:border-text-dim",
   ghost: "border border-ink-600 text-bone hover:border-bone-dim hover:bg-white/5",
+  text: "h-auto! rounded-sm! px-0! text-base! underline underline-offset-4 hover:text-text",
 };
 const sizes = { lg: "h-14 px-7 text-lg", md: "h-12 px-5", sm: "h-11 px-4 text-[15px]" };
 

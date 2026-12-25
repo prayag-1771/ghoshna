@@ -10,7 +10,7 @@ import { number } from "@/lib/format";
 import type { Tongue } from "@/lib/places";
 import { Wall, type Tile } from "@/lib/wall";
 import { speechOf, total } from "@/lib/words";
-import { check, find, type Checked, type Scene } from "@/sim/check";
+import { find, type Checked, type Scene } from "@/sim/check";
 import { instructions, type Instruction } from "@/sim/instructions";
 import { LASTS, SPOKEN } from "@/sim/run";
 import { SITUATIONS } from "@/sim/situation";
@@ -93,12 +93,9 @@ export function SearchShow({
           setStep("check");
         },
       );
-      const top = found.checked.find((f) => f.instruction.parts.length) ?? found.checked[0];
-      const checked = await check(scene, speak(top.instruction), stopped.signal);
-      const result = { instruction: top.instruction, checked, tried: found.tried };
-      setBest(result);
+      setBest(found);
       setStep("best");
-      done.current(result);
+      done.current(found);
     })().catch((error: Error) => {
       if (error.name !== "AbortError") setProblem("The search stopped because of a problem on this page. Please close it and try again.");
     });
@@ -139,13 +136,13 @@ export function SearchShow({
         </header>
         <div ref={stage} className="min-h-0 flex-1 max-sm:mx-2 max-sm:mt-3 sm:mx-6 sm:mt-4" />
         <div className="border-t border-ink-700 bg-ink-950/70 px-4 py-4 sm:px-8 sm:py-5">
-          <div className="grid gap-x-12 gap-y-3 sm:grid-cols-[minmax(24rem,auto)_1fr]">
+          <div className="grid gap-x-12 gap-y-3 sm:grid-cols-[minmax(24rem,32rem)_1fr]">
             <div>
               <dl className="flex gap-x-10 sm:gap-x-14">
                 <Stat label="Announcements tried" value={tried} />
                 <Stat label="Keep everyone safe" value={safe} lit />
               </dl>
-              <p ref={trying} aria-hidden className="mt-3 h-12 max-w-md text-bone-dim" />
+              <p ref={trying} aria-hidden className="mt-3 line-clamp-2 h-11 text-[15px] leading-snug text-bone-dim" />
               <p role="alert" className="text-before-lit empty:hidden">{problem}</p>
             </div>
             <div className="flex min-w-0 gap-4">

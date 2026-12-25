@@ -61,7 +61,7 @@ export function CurveChart({ lines, at, time, height = 300 }: { lines: Line[]; a
             <text key={s} x={x(s)} y={height - 9} textAnchor="middle" fontSize="13.5" fill={INK.dim} className="tabular-nums">{clock(s)}</text>
           ))}
           <line x1={x(at)} x2={x(at)} y1={pad.top - 6} y2={y(0)} stroke={INK.dim} strokeDasharray="3 4" />
-          <text x={x(at)} y={pad.top - 11} textAnchor={at < 20 ? "start" : "middle"} fontSize="13.5" fill={INK.dim}>Said now</text>
+          <text x={x(at)} y={pad.top - 11} textAnchor={at < 40 ? "start" : "middle"} fontSize="13.5" fill={INK.dim}>Announcement</text>
           {lines.map((l) => (
             <path
               key={l.key}
