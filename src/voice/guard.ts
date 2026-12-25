@@ -42,6 +42,9 @@ const who = (request: Request) => request.headers.get('x-forwarded-for')?.split(
 
 /** Call before spending anything. Throws a Refusal with a sentence for the visitor. */
 export function allow(request: Request, paise: number, now = Date.now()) {
+  // A browser says which website a request comes from. Other websites don't get to spend the credit.
+  const from = request.headers.get('origin')
+  if (from && (!URL.canParse(from) || new URL(from).host !== request.headers.get('host'))) throw new Refusal(403, 'This only works on the Ghoshna website itself.')
   if (today(now) !== day) {
     day = today(now)
     spent = 0

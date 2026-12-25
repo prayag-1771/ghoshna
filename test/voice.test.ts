@@ -180,6 +180,14 @@ test("one visitor can't use up everything, and a new day starts from zero", () =
   allow(from("4.4.4.4"), LIMITS.visitorPaise, noon + 24 * 3_600_000);
 });
 
+test("other websites can't spend the credit", () => {
+  const ask = (origin?: string) => allow(new Request("https://ghoshna.test/api/say", { headers: { host: "ghoshna.test", ...(origin && { origin }) } }), 0.1);
+  ask();
+  ask("https://ghoshna.test");
+  assert.throws(() => ask("https://elsewhere.test"), /Ghoshna website/);
+  assert.throws(() => ask("null"), /Ghoshna website/);
+});
+
 test("every instruction the search can pick is recorded in all eleven languages", () => {
   assert.equal(Object.keys(LANGUAGES).length, 11);
   assert.deepEqual(Object.keys(VOICES).sort(), Object.keys(LANGUAGES).sort());
