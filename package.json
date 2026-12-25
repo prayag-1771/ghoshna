@@ -1,0 +1,17 @@
+{
+  "name": "das-din",
+  "version": "0.1.0",
+  "private": true,
+  "description": "When a stray dog dies, everyone it bit gets a call in their own language.",
+  "license": "MIT",
+  "author": "prayag-1771",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "bench:words": "node --env-file=.env bench/words.mjs",
+    "bench:spoken": "node --env-file=.env bench/spoken.mjs"
+  }
+}
