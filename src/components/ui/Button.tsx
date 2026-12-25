@@ -13,7 +13,7 @@ const looks = {
   outline: "border border-rule bg-card text-text hover:border-text-dim",
   ghost: "border border-ink-600 text-bone hover:border-bone-dim hover:bg-white/5",
 };
-const sizes = { md: "h-11 px-5 text-[15px]", sm: "h-9 px-4 text-sm" };
+const sizes = { lg: "h-14 px-7 text-lg", md: "h-12 px-5", sm: "h-11 px-4 text-[15px]" };
 
 interface Look {
   look?: keyof typeof looks;

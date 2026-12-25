@@ -19,8 +19,8 @@ export function Card({
       {title && (
         <header className="mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="max-w-prose">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            {note && <p className="mt-1 text-sm text-text-dim">{note}</p>}
+            <h2 className="text-xl font-semibold">{title}</h2>
+            {note && <p className="mt-1 text-text-dim">{note}</p>}
           </div>
           {action}
         </header>
