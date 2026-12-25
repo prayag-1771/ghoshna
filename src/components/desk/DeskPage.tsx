@@ -27,6 +27,18 @@ export function DeskPage({ place: saved }: { place: SavedPlace }) {
   const [now, setNow] = useState<{ situation: string; since: number } | null>(null);
   const blocked = place.gates.filter((g) => night.gates[g.id] === "blocked").map((g) => g.id);
 
+  // A blocked way changes every announcement. They are worked out while it is still quiet, so that they are there when they are needed.
+  const { lines } = useReady(saved);
+  const { progress, search, stop } = useSearch(saved, place);
+  const missing = blocked.length ? ORDER.filter((id) => !lines[slot(id, blocked)]) : [];
+  useEffect(() => {
+    if (now || !missing.length) return;
+    void search(missing, blocked);
+    return stop;
+    // It goes through all that is missing by itself, and starts again only when something else is blocked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, blocked.join()]);
+
   return (
     <div className="mx-auto grid max-w-7xl items-start gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
       <div className="space-y-4">
@@ -72,7 +84,7 @@ export function DeskPage({ place: saved }: { place: SavedPlace }) {
         <OwnWords saved={saved} place={place} situation={now?.situation ?? "full"} blocked={blocked} note={night.note} />
       </div>
       <div className="space-y-4 lg:sticky lg:top-22">
-        <Gates saved={saved} place={place} night={night} />
+        <Gates saved={saved} place={place} night={night} ahead={progress && `${ORDER.length - missing.length} of ${ORDER.length} are ready.`} />
         <Log name={saved.name} night={night} />
       </div>
     </div>

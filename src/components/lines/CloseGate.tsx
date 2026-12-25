@@ -34,7 +34,7 @@ export function CloseGate({ saved, room }: { saved: SavedPlace; room: Room }) {
 export function CrowdTable({ room }: { room: Room }) {
   const at = closeAt(room);
   const cell = "grid h-8 place-items-center rounded-sm tabular-nums print:h-5";
-  const tone = (n: number) => (n <= FINE ? "text-text-dim" : n < 60 ? "bg-amber/35" : "bg-before text-white print:font-semibold print:text-text");
+  const tone = (n: number) => (n <= FINE ? "text-text-dim" : n < 60 ? "bg-amber/35" : "bg-before text-white print:bg-before/25 print:font-semibold print:text-text");
   const row = "grid grid-cols-3 gap-1 sm:grid-cols-1 print:grid-cols-1 print:gap-0";
   return (
     <div role="table" aria-label="People caught in a crush if nobody says anything" className="flex flex-col gap-1 text-[15px] sm:flex-row print:flex-row print:text-xs">
@@ -45,7 +45,7 @@ export function CrowdTable({ room }: { room: Room }) {
       </div>
       {room.people.map((people, k) => (
         <div role="row" key={people} className={cn(row, "sm:min-w-0 sm:grow")}>
-          <span role="cell" className={cn(cell, k === at ? "bg-after font-semibold text-white print:text-text print:underline" : "font-medium")}>{roughly(people)}</span>
+          <span role="cell" className={cn(cell, k === at ? "bg-after font-semibold text-white print:bg-after/25 print:text-text print:underline" : "font-medium")}>{roughly(people)}</span>
           <span role="cell" className={cn(cell, tone(room.rain[k]))}>{number(room.rain[k])}</span>
           <span role="cell" className={cn(cell, tone(room.rumour[k]))}>{number(room.rumour[k])}</span>
         </div>

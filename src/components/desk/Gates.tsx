@@ -22,8 +22,8 @@ const STATES: { value: GateState; label: string; on: string }[] = [
 ];
 const SAID: Record<string, GateState> = { clear: "open", filling: "filling", blocked: "blocked" };
 
-/** Volunteers say what they see at the gates, and it changes what gets announced. */
-export function Gates({ saved, place, night }: { saved: SavedPlace; place: Place; night: ReturnType<typeof useNight> }) {
+/** Volunteers say what they see at the gates, and it changes what gets announced. `ahead` says how far that is. */
+export function Gates({ saved, place, night, ahead }: { saved: SavedPlace; place: Place; night: ReturnType<typeof useNight>; ahead: string | null }) {
   const { room } = useReady(saved);
   const full = room && room.people[closeAt(room)];
   const [busy, setBusy] = useState(false);
@@ -81,6 +81,11 @@ export function Gates({ saved, place, night }: { saved: SavedPlace; place: Place
           );
         })}
       </ul>
+      {ahead && (
+        <p role="status" className="mt-3 flex gap-2.5 text-[15px] leading-snug">
+          <LoaderCircle className="size-5 shrink-0 animate-spin" /> This changes what works, so the announcements are being worked out again. {ahead}
+        </p>
+      )}
       <Button look="outline" className="mt-5 w-full" disabled={busy || mic.state === "asking"} onClick={mic.toggle}>
         {busy ? <LoaderCircle className="size-5 animate-spin" /> : mic.state === "on" ? <Square className="size-4 text-before" fill="currentColor" /> : <Mic className="size-5" />}
         {busy ? "Listening…" : mic.state === "on" ? "Done" : "Say what you see"}
