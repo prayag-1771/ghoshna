@@ -47,7 +47,14 @@ export interface Tried {
 export type Speak = (instruction: Instruction) => Speech | null;
 
 /** Quick round over everything, then a careful one over the best few. */
-export async function find(scene: Scene, tell: (tried: Tried) => void, speak: Speak = speechFor, signal?: AbortSignal) {
+export async function find(
+  scene: Scene,
+  tell: (tried: Tried) => void,
+  speak: Speak = speechFor,
+  signal?: AbortSignal,
+  /** Called with the best few, before they are tried again. */
+  onShort?: (short: Found[]) => void,
+) {
   const all = instructions(scene.place, SITUATIONS[scene.situation]);
   const first: Found[] = [];
   await Promise.all(
@@ -57,8 +64,10 @@ export async function find(scene: Scene, tell: (tried: Tried) => void, speak: Sp
       tell({ instruction, outcome });
     }),
   );
+  const short = shortlist(first);
+  onShort?.(short);
   const checked = await Promise.all(
-    shortlist(first).map(async ({ instruction }) => {
+    short.map(async ({ instruction }) => {
       const outcomes = await Promise.all(
         SEEDS.flatMap((seed) => [FEW, MANY].map((obey) => pool().run({ ...scene, speech: speak(instruction), obey, seed }, { signal }))),
       );

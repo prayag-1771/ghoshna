@@ -1,0 +1,55 @@
+/** Questions to our own server. It holds the key, and it can say no. */
+import type { Place } from "@/sim/place";
+import { SITUATIONS } from "@/sim/situation";
+import type { Heard, Listener, Problem, Report, Understood } from "@/voice/types";
+
+async function ask<T>(path: string, init: RequestInit): Promise<T> {
+  let answer: Response;
+  try {
+    answer = await fetch(path, { method: "POST", ...init });
+  } catch (error) {
+    if ((error as Error).name === "AbortError") throw error;
+    throw new Error("There is no internet connection. The ready lines still work without it.");
+  }
+  const body = (await answer.json().catch(() => null)) as T | Problem | null;
+  if (!answer.ok || !body) throw new Error((body as Problem | null)?.error ?? "The server did not answer. Please try again.");
+  return body as T;
+}
+
+const json = (body: unknown, signal?: AbortSignal): RequestInit => ({
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+  signal,
+});
+
+export const listenersOf = (place: Place): Listener[] =>
+  place.areas.map(({ id, where, doing, options }) => ({ id, where, doing, options: Object.fromEntries(options.map((o) => [o.id, o.text])) }));
+
+/** The same words in the same place mean the same thing, so they are only sent once. */
+const known = new Map<string, Understood>();
+
+export async function understand(text: string, situation: string, place: Place, signal?: AbortSignal) {
+  const key = JSON.stringify([text, situation, place.kind]);
+  const before = known.get(key);
+  if (before) return before;
+  const answer = await ask<Understood>("/api/understand", json({ text, situation: SITUATIONS[situation].text, listeners: listenersOf(place) }, signal));
+  known.set(key, answer);
+  return answer;
+}
+
+export const hear = (audio: Blob) => ask<Heard>("/api/hear", { body: audio, headers: { "content-type": audio.type } });
+
+export function report(what: string | Blob, gates: { id: string; name: string }[]) {
+  if (typeof what === "string") return ask<Report>("/api/report", json({ text: what, gates }));
+  const form = new FormData();
+  form.append("audio", what);
+  form.append("gates", JSON.stringify(gates));
+  return ask<Report>("/api/report", { body: form });
+}
+
+/** Any sentence as speech. Returns an address the browser can play. */
+export async function say(text: string, code: string) {
+  const answer = await fetch("/api/say", { method: "POST", ...json({ text, language: code }) }).catch(() => null);
+  if (!answer?.ok) throw new Error(((await answer?.json().catch(() => null)) as Problem | null)?.error ?? "There is no internet connection.");
+  return URL.createObjectURL(await answer.blob());
+}
