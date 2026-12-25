@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-/** A clock for a recorded run. `speed` is how many seconds pass in one. */
-export function usePlayback(seconds: number, speed = 5, start = 0) {
+/** A clock for a recorded run. `speed` is how many seconds pass in one, and may depend on where the clock is. */
+export function usePlayback(seconds: number, speed: number | ((time: number) => number) = 5, start = 0) {
   const [time, setTime] = useState(start);
   const [playing, setPlaying] = useState(false);
 
@@ -14,7 +14,7 @@ export function usePlayback(seconds: number, speed = 5, start = 0) {
     const tick = (now: number) => {
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
-      setTime((t) => Math.min(seconds, t + dt * speed));
+      setTime((t) => Math.min(seconds, t + dt * (typeof speed === "number" ? speed : speed(t))));
       request = requestAnimationFrame(tick);
     };
     request = requestAnimationFrame(tick);
