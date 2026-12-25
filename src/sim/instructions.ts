@@ -35,27 +35,26 @@ export interface Instruction {
   parts: Part[];
 }
 
-/** Nothing, every single instruction, and every sensible pair or three. */
+/** Nothing, every single instruction, and every sensible way to put them together. */
 export function instructions(place: Place, situation: Situation): Instruction[] {
   const known = new Set(place.areas.map((a) => a.id));
   const mustLeave = new Set(situation.leave ?? []);
-  const choices = Object.values(PARTS).map((parts) => [
-    null,
-    ...parts.filter((p) => {
-      const areas = Object.keys(p.groups);
-      if (!areas.every((a) => known.has(a))) return false;
-      // Nobody is ever told to stay in, or walk into, a place that has to be emptied.
-      return !(p.id === "hall.stay" && mustLeave.has("hall")) && !(p.id === "passage.on" && mustLeave.has("hall"));
-    }),
+  const [lane, hall, passage] = Object.values(PARTS).map((parts): Part[][] => [
+    [],
+    ...parts
+      .filter((p) => {
+        // Nobody is ever told to stay in, or walk into, a place that has to be emptied.
+        if (mustLeave.has("hall") && (p.id === "hall.stay" || p.id === "passage.on")) return false;
+        return Object.keys(p.groups).every((a) => known.has(a));
+      })
+      .map((p) => [p]),
   ]);
-  const all: Instruction[] = [];
-  for (const lane of choices[0])
-    for (const hall of choices[1])
-      for (const passage of choices[2]) {
-        const parts = [lane, hall, passage].filter((p) => p !== null);
-        all.push({ id: parts.map((p) => p.id).join("+"), parts });
-      }
-  return all.sort((a, b) => a.parts.length - b.parts.length);
+  // Emptying the lane takes both: the front walks on, the end turns back.
+  lane.push(lane.flat().filter((p) => p.id === "lane.past" || p.id === "lane.back").reverse());
+  return lane
+    .flatMap((a) => hall.flatMap((b) => passage.map((c) => [...a, ...b, ...c])))
+    .map((parts) => ({ id: parts.map((p) => p.id).join("+"), parts }))
+    .sort((a, b) => a.parts.length - b.parts.length);
 }
 
 /** The announcement that asks for all of this at once. */
